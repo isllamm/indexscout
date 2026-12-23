@@ -2,7 +2,7 @@
 
 IndexScout is a Kotlin Multiplatform library that finds missing SQLite indexes in apps that use Room. It watches the queries that really run, tries an index on an empty copy of the database, and reports a query only when SQLite's own plan gets better.
 
-**How to use this plan:** do the 20 steps in order. Each step is one small change with its own tests. From Day 5 on, make it a pull request. When its "Done when" line is true, tick it in the [progress list](#7-work-plan). The code blocks show signatures, not solutions. The bodies are yours to write.
+**How to use this plan:** do the 20 steps in order. Each step is one small change with its own tests. Run its checks on your computer, then push it to `main`. When its "Done when" line is true, tick it in the [progress list](#7-work-plan). The code blocks show signatures, not solutions. The bodies are yours to write.
 
 **Contents**
 
@@ -297,7 +297,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
 - [x] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
 - [x] [Day 9: one index is enough](#day-9-one-index-is-enough)
-- [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
+- [x] [Day 10: several indexes together](#day-10-several-indexes-together)
 
 **Week 3: tell the developer**
 - [x] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
@@ -463,7 +463,7 @@ internal class SingleDatabaseGuard {
 **Rules**
 - Add the settings from [section 9](#9-tools-and-ci).
 - Run `./gradlew spotlessApply` once and commit the result alone.
-- Protect `main` on GitHub: changes come through a pull request with green CI.
+- Work on `main`, without branches. CI checks every push, but only after it is public, so run `./gradlew check` first.
 - Sign in to [central.sonatype.com](https://central.sonatype.com) with GitHub, and check that `io.github.isllamm` is listed as verified. Do it now, so that a problem there cannot hold up the release.
 
 **Done when:** `./gradlew check` fails on a badly formatted file and on a compiler warning, and CI runs the same command.
