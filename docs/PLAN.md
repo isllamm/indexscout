@@ -295,7 +295,7 @@ Every step also has to pass `./gradlew check`.
 
 **Week 2: find the missing index**
 - [x] [Day 6: read the schema](#day-6-read-the-schema)
-- [ ] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
+- [x] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
 - [ ] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
 - [ ] [Day 9: one index is enough](#day-9-one-index-is-enough)
 - [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
@@ -511,9 +511,11 @@ internal class SchemaTracker {
 
 **Goal:** a private in-memory database with the same schema and no rows.
 
-**Files:** `schema/SchemaCopyFactory.kt`, `schema/SchemaCopy.kt`, `schema/Sql.kt`
+**Files:** `schema/SchemaCopyFactory.kt`, `schema/SchemaCopy.kt`, `schema/Sql.kt`, `schema/DatabaseSchema.kt`
 
 ```kotlin
+internal data class Column(val table: String, val name: String)
+
 internal fun SQLiteConnection.explain(sql: String): List<String>
 
 internal class SchemaCopyFactory(private val driver: SQLiteDriver) {
@@ -521,9 +523,9 @@ internal class SchemaCopyFactory(private val driver: SQLiteDriver) {
 }
 
 internal class SchemaCopy(connection: SQLiteConnection, schema: DatabaseSchema) : AutoCloseable {
-    val columns: List<Column>
     val views: List<SchemaObject>
-    fun planOf(sql: String, indexed: List<Column> = emptyList()): List<String>
+    val indexableColumns: List<Column>
+    fun planOf(sql: String): List<String>
 }
 ```
 
@@ -531,10 +533,14 @@ internal class SchemaCopy(connection: SQLiteConnection, schema: DatabaseSchema) 
 - Create objects in the order of `SchemaObjectType`. A virtual table comes first because it creates some of its own tables. Skip a name that already exists.
 - An object that cannot be created is skipped. A query that needs it will show up in `skippedQueries`.
 - `explain` runs `EXPLAIN QUERY PLAN` and returns column 3 of each row. The query itself never runs.
+- `indexableColumns` leaves out the first primary key column of each table, because it already has an index. Without this rule, `SELECT MAX(id)` gets a useless suggestion: its plan looks like a full read, but it is fast.
 - Before copying, explain `SELECT 1`. If that fails or returns no row, close the connection and throw: "This SQLiteDriver cannot return query plans. Pass analysisDriver = BundledSQLiteDriver() to IndexScout." `AndroidSQLiteDriver` is such a driver.
 
 **Tests**
 - `theCopyHasEveryObjectAndNoRows`: with `AUTOINCREMENT`, a full-text table, a view, an index and a trigger.
+- `aQueryIsPlannedWithoutRunning`
+- `theFirstPrimaryKeyColumnNeedsNoIndex`
+- `anObjectThatCannotBeCreatedIsLeftOut`
 - `aDriverWithoutQueryPlansIsRefused`: a fake driver returns no rows for `EXPLAIN`.
 
 **Done when:** `SELECT * FROM orders WHERE customerId = ?` on the copy gives `SCAN orders`.

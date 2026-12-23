@@ -11,3 +11,5 @@ internal data class SchemaObject(val type: SchemaObjectType, val name: String, v
 
 /** In the order they have to be created: a virtual table makes some of its own tables. */
 internal enum class SchemaObjectType { VIRTUAL_TABLE, TABLE, INDEX, VIEW, TRIGGER }
+
+internal data class Column(val table: String, val name: String)
