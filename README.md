@@ -2,8 +2,6 @@
 
 Finds missing SQLite indexes in Kotlin Multiplatform apps that use [Room](https://developer.android.com/jetpack/androidx/releases/room3). It watches the queries that really run, and reports one only when SQLite itself would run it better with a new index.
 
-> **Not released yet.** Version 0.1.0 is being prepared, so the dependency below does not work yet.
-
 ## Find a missing index in a test
 
 Give an `IndexScout` to Room, and run your query inside `assertHealthy { }`:

@@ -1184,10 +1184,10 @@ gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central -R isllamm/indexscout
 gh secret set SIGNING_KEY_PASSWORD --env maven-central -R isllamm/indexscout
 ```
 
-The private key goes from gpg straight to GitHub, so it never shows on the screen:
+The private key goes from gpg straight to GitHub, so it never shows on the screen. If the password is wrong, nothing is stored:
 
 ```bash
-gpg --export-secret-keys --armor <fingerprint> | gh secret set SIGNING_KEY --env maven-central -R isllamm/indexscout
+(key="$(gpg --export-secret-keys --armor <fingerprint>)" && printf '%s\n' "$key" | gh secret set SIGNING_KEY --env maven-central -R isllamm/indexscout)
 ```
 
 ### 4. `.github/workflows/release.yml`
@@ -1248,12 +1248,12 @@ jobs:
 ## 12. Release checklist
 
 - [x] The POM has the name and the email that you want to show forever.
-- [ ] The four secrets from section 10 are in the GitHub environment `maven-central`.
+- [x] The four secrets from section 10 are in the GitHub environment `maven-central`.
 - [x] The files in `indexscout/api/` match section 6.
 - [x] The README example compiles when you copy it into a new project.
-- [ ] The README no longer says "Not released yet".
-- [ ] In `CHANGELOG.md`, `[Unreleased]` became `[0.1.0]` with today's date.
-- [ ] `version = "0.1.0"`, without `-SNAPSHOT`.
+- [x] The README no longer says "Not released yet".
+- [x] In `CHANGELOG.md`, `[Unreleased]` became `[0.1.0]` with today's date.
+- [x] `version = "0.1.0"`, without `-SNAPSHOT`.
 - [ ] Push to `main`. All CI jobs are green on that commit. When GitHub has no free Mac, run the iOS tests on your own Mac, and start that job again later.
 - [ ] Push the tag `v0.1.0`. The Release workflow is green.
 - [ ] In Central Portal the upload shows as validated. Look at the file list, then press **Publish**.

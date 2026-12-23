@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 ### Added
 
 - `IndexScout`, a `SQLiteDriver` that remembers which queries Room runs, and how often.
@@ -13,4 +15,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `analysisDriver`, for apps that use `AndroidSQLiteDriver`.
 - Support for Android (API 23 and up), iOS (arm64 devices and simulators) and the JVM (11 and up).
 
-[Unreleased]: https://github.com/isllamm/indexscout/commits/main
+[Unreleased]: https://github.com/isllamm/indexscout/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/isllamm/indexscout/releases/tag/v0.1.0
