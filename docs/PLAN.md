@@ -91,6 +91,7 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 |---|---|
 | Tests on JVM | 30 of 30 passed |
 | The common tests on an iOS simulator | 29 of 29 passed |
+| The common tests on an Android 15 emulator, on Day 16 | 44 of 44 passed |
 | The rule cases on the bundled SQLite 3.50.1 | 29 of 29. Adding a suggested index always ended the report. Case 30 was added later, on Day 9. |
 | A file database with several connections | 400 parallel reads, 400 runs counted |
 | `./gradlew check`, with format, warnings and API check | Passed |
@@ -101,7 +102,6 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 
 | Not checked | When you will know |
 |---|---|
-| The Android test app: building it, and running it on a device or emulator | Day 16 |
 | `AndroidSQLiteDriver` in a running app. What this plan says about it comes from its source code. | Day 17 |
 | Signing, uploading and releasing | Days 19 and 20 |
 
@@ -307,7 +307,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)
 
 **Week 4: ship it**
-- [ ] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
+- [x] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
 - [ ] [Day 17: Android's own driver, and Android in CI](#day-17-androids-own-driver-and-android-in-ci)
 - [ ] [Day 18: write for the user](#day-18-write-for-the-user)
 - [ ] [Day 19: rehearse the release](#day-19-rehearse-the-release)
@@ -781,7 +781,7 @@ dependencies {
 
 **Goal:** the same common tests pass on a device or an emulator.
 
-**Files:** `indexscout/build.gradle.kts`, `gradle/libs.versions.toml`
+**Files:** `indexscout/build.gradle.kts`, `gradle/libs.versions.toml`, `TestDatabase.kt` in the common tests and one version of it per platform
 
 ```kotlin
 android {
@@ -804,6 +804,7 @@ dependencies {
 **Rules**
 - `sourceSetTreeName = "test"` is what brings the common tests into the Android run.
 - Use device tests, not tests on your computer: the bundled SQLite for Android is built for Android devices.
+- Room has its database builders on each platform, but not in common code. Gradle accepts them in the common tests, and the IDE does not. So the common tests call small `expect` functions.
 - An emulator needs a lot of memory. On a computer with 8 GB, close other apps or use a real phone.
 
 ```bash

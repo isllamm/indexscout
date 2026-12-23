@@ -7,7 +7,6 @@ import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.sqlite.SQLiteDriver
@@ -57,11 +56,5 @@ expect object ShopDatabaseConstructor : RoomDatabaseConstructor<ShopDatabase> {
 }
 
 /** Opens a new in-memory shop database on [driver] and closes it after [block]. */
-suspend fun <T> withShop(driver: SQLiteDriver, block: suspend (ShopDao) -> T): T {
-    val db = Room.inMemoryDatabaseBuilder<ShopDatabase>().setDriver(driver).build()
-    return try {
-        block(db.shop())
-    } finally {
-        db.close()
-    }
-}
+suspend fun <T> withShop(driver: SQLiteDriver, block: suspend (ShopDao) -> T): T =
+    inMemoryDatabase<ShopDatabase>().use(driver) { block(it.shop()) }

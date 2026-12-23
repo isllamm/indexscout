@@ -34,6 +34,10 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions { jvmTarget = JvmTarget.JVM_11 }
+        // "test" is what brings the common tests into the tests that run on a device.
+        withDeviceTestBuilder { sourceSetTreeName = "test" }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
     }
 
     sourceSets {
@@ -47,11 +51,15 @@ kotlin {
             implementation(libs.androidx.room3.runtime)
             implementation(libs.androidx.sqlite.bundled)
         }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.test.runner)
+        }
     }
 }
 
 // Room is used in tests only, so its code generator runs on the test source sets only.
 dependencies {
+    add("kspAndroidDeviceTest", libs.androidx.room3.compiler)
     add("kspJvmTest", libs.androidx.room3.compiler)
     add("kspIosArm64Test", libs.androidx.room3.compiler)
     add("kspIosSimulatorArm64Test", libs.androidx.room3.compiler)

@@ -1,6 +1,5 @@
 package io.github.isllamm.indexscout
 
-import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -21,11 +20,8 @@ class AssertHealthyTest {
 
     @Test
     fun passesAndReturnsTheResultWhenTheIndexExists() = runTest {
-        val db = Room.inMemoryDatabaseBuilder<IndexedShopDatabase>().setDriver(scout).build()
-        try {
+        inMemoryDatabase<IndexedShopDatabase>().use(scout) { db ->
             assertEquals(emptyList(), scout.assertHealthy { db.shop().ordersOf(customerId = 1) })
-        } finally {
-            db.close()
         }
     }
 
