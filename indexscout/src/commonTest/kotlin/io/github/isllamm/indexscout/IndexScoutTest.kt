@@ -16,13 +16,13 @@ class IndexScoutTest {
     @Test
     fun seesTheDaoQuery() = runTest {
         withShop(scout) { shop -> shop.ordersOf(customerId = 1) }
-        assertTrue(scout.queries.any { "FROM orders" in it })
+        assertTrue(scout.recordedQueries.any { "FROM orders" in it.sql })
     }
 
     @Test
     fun countsEveryRunOfTheDaoQuery() = runTest {
         withShop(scout) { shop -> repeat(50) { shop.ordersOf(customerId = 1) } }
-        assertEquals(50, scout.queries.count { "FROM orders" in it })
+        assertEquals(50, scout.recordedQueries.single { "FROM orders" in it.sql }.runs)
     }
 
     @Test

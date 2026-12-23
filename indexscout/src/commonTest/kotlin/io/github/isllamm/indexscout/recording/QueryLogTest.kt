@@ -1,0 +1,41 @@
+package io.github.isllamm.indexscout.recording
+
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class QueryLogTest {
+    private val log = QueryLog()
+
+    @Test
+    fun countsRunsFromManyThreads() = runTest {
+        withContext(Dispatchers.Default) {
+            repeat(8) { launch { repeat(1_000) { log.recordRun("SELECT 1") } } }
+        }
+        assertEquals(listOf(RecordedQuery("SELECT 1", runs = 8_000)), log.snapshot())
+    }
+
+    @Test
+    fun clearForgetsEverything() {
+        log.recordRun("SELECT 1")
+        log.clear()
+        assertEquals(emptyList(), log.snapshot())
+    }
+
+    @Test
+    fun aStatementPreparedBeforeClearIsStillCounted() {
+        RecordingConnection(BundledSQLiteDriver().open(":memory:"), recorder = log).use { connection ->
+            connection.prepare("SELECT 1").use { statement ->
+                statement.step()
+                log.clear()
+                statement.reset()
+                statement.step()
+            }
+        }
+        assertEquals(listOf(RecordedQuery("SELECT 1", runs = 1)), log.snapshot())
+    }
+}
