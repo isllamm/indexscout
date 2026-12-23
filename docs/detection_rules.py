@@ -1,7 +1,7 @@
 """IndexScout detection rules: a runnable reference for the Kotlin tests.
 
 1. Plan the query on an EMPTY copy of the schema and count the slow steps.
-2. Try one new index per column that the query mentions.
+2. Try one new index per column that the query mentions. The first primary key column never needs one.
 3. Try all of them together, and leave out what SQLite does not need.
 4. Report what leaves the fewest slow steps. Several indexes win only if no single one is as good.
 
@@ -42,6 +42,7 @@ CASES = [
     ("three tables", "SELECT * FROM customer c JOIN orders o ON o.customer_id = c.id JOIN item i ON i.order_id = o.id WHERE c.id = ?", "orders(customer_id) and item(order_id)"),
     ("junction table", "SELECT * FROM playlist_song WHERE song_id = ?", "playlist_song(song_id)"),
     ("newest value", "SELECT MAX(updated_at) FROM orders", "orders(updated_at)"),
+    ("newest id", "SELECT MAX(id) FROM orders", ""),
     ("view", "SELECT * FROM open_orders WHERE customer_id = ?", "orders(customer_id) or orders(status)"),
     ("view on a view", "SELECT * FROM open_big_orders WHERE customer_id = ?", "orders(customer_id) or orders(status) or orders(total)"),
     ("paging", "SELECT * FROM ( SELECT * FROM orders WHERE customer_id = ? ) LIMIT 20 OFFSET 40", "orders(customer_id)"),
@@ -92,7 +93,8 @@ class IndexTrial:
         self.views = {name.lower(): sql for kind, name, sql in schema if kind == "view"}
         tables = [name for kind, name, sql in schema if kind == "table" and not is_virtual(sql)]
         copy = empty_copy(schema)
-        self.columns = [(table, row[1]) for table in tables for row in copy.execute(f'PRAGMA table_info("{table}")')]
+        columns = [(table, row) for table in tables for row in copy.execute(f'PRAGMA table_info("{table}")')]
+        self.columns = [(table, row[1]) for table, row in columns if row[5] != 1]  # row[5]: position in the primary key
 
     def slow_steps(self, sql, indexed=()):
         """A new copy every time: Python can reuse an old plan after DROP INDEX."""

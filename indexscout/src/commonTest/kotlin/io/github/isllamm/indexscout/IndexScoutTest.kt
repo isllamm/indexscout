@@ -5,7 +5,11 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import io.github.isllamm.indexscout.analysis.IndexTrial
+import io.github.isllamm.indexscout.analysis.candidateColumns
 import io.github.isllamm.indexscout.recording.RecordedQuery
+import io.github.isllamm.indexscout.schema.Column
+import io.github.isllamm.indexscout.schema.SchemaCopyFactory
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -29,6 +33,22 @@ class IndexScoutTest {
     fun countsEveryRunOfTheDaoQuery() = runTest {
         withShop(scout) { shop -> repeat(50) { shop.ordersOf(customerId = 1) } }
         assertEquals(50, scout.recordedQueries.single().runs)
+    }
+
+    @Test
+    fun remembersTheSchemaOfTheDatabase() = runTest {
+        withShop(scout) { shop -> shop.ordersOf(customerId = 1) }
+        assertTrue(scout.currentSchema.objects.map { it.name }.containsAll(listOf("customer", "orders")))
+    }
+
+    @Test
+    fun findsTheMissingIndexOfTheDaoQuery() = runTest {
+        withShop(scout) { shop -> shop.ordersOf(customerId = 1) }
+        val sql = scout.recordedQueries.single().sql
+        val fixes = SchemaCopyFactory(BundledSQLiteDriver()).create(scout.currentSchema).use { copy ->
+            IndexTrial(sql, copy).fixesFor(candidateColumns(sql, copy))
+        }
+        assertEquals(listOf(listOf(Column("orders", "customerId"))), fixes.map { it.columns })
     }
 
     @Test

@@ -91,7 +91,7 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 |---|---|
 | Tests on JVM | 30 of 30 passed |
 | The common tests on an iOS simulator | 29 of 29 passed |
-| The rule cases on the bundled SQLite 3.50.1 | 29 of 29. Adding a suggested index always ended the report. |
+| The rule cases on the bundled SQLite 3.50.1 | 29 of 29. Adding a suggested index always ended the report. Case 30 was added later, on Day 9. |
 | A file database with several connections | 400 parallel reads, 400 runs counted |
 | `./gradlew check`, with format, warnings and API check | Passed |
 | The library code for Android and for a real iPhone | Compiles |
@@ -294,10 +294,10 @@ Every step also has to pass `./gradlew check`.
 - [ ] [Day 5: quality gate](#day-5-quality-gate)
 
 **Week 2: find the missing index**
-- [ ] [Day 6: read the schema](#day-6-read-the-schema)
-- [ ] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
-- [ ] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
-- [ ] [Day 9: one index is enough](#day-9-one-index-is-enough)
+- [x] [Day 6: read the schema](#day-6-read-the-schema)
+- [x] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
+- [x] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
+- [x] [Day 9: one index is enough](#day-9-one-index-is-enough)
 - [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
 
 **Week 3: tell the developer**
@@ -409,17 +409,19 @@ internal class QueryLog : RunRecorder {
 ```
 
 **Rules**
-- Keep an immutable `Map<String, Int>` inside an `AtomicReference`, and change it with `update { }`.
+- Keep an immutable `List<RecordedQuery>` inside an `AtomicReference`, and change it with `update { }`.
+- Do not use a `Map` here. On iOS a map creates its entry set while it is read, so two threads that read the same map can crash the app.
 - `RecordingConnection` receives `RunRecorder`, not `QueryLog`.
 - Record when the statement runs, not when it is prepared. Room may keep a statement from before `clear()` and run it again.
 - Remove the public `queries` property from Day 1. Until Day 11, tests can read `internal val recordedQueries` instead.
 
 **Tests**
 - `countsRunsFromManyThreads`: 8 coroutines × 1,000 runs = 8,000.
+- `everyQueryHasItsOwnCount`
 - `clearForgetsEverything`
 - `aStatementPreparedBeforeClearIsStillCounted`
 
-**Done when:** the three tests pass on JVM and iOS.
+**Done when:** the four tests pass on JVM and iOS.
 **Commit:** `feat: add a thread-safe query log`
 
 #### Day 4: only the app's queries
@@ -480,7 +482,6 @@ internal class SingleDatabaseGuard {
 internal data class DatabaseSchema(val version: Long, val objects: List<SchemaObject>)
 internal data class SchemaObject(val type: SchemaObjectType, val name: String, val createSql: String)
 internal enum class SchemaObjectType { VIRTUAL_TABLE, TABLE, INDEX, VIEW, TRIGGER }
-internal data class Column(val table: String, val name: String)
 
 internal fun SQLiteConnection.schemaVersion(): Long
 internal fun SQLiteConnection.readSchema(): DatabaseSchema
@@ -494,22 +495,27 @@ internal class SchemaTracker {
 
 **Rules**
 - Read `type`, `name` and `sql` from `sqlite_master` where `sql` is not null. Leave out names that start with `sqlite_`.
-- `PRAGMA schema_version` changes with every schema change. Read the schema again only when it does.
+- `PRAGMA schema_version` changes with every schema change. Read the schema again only when it does. Read the version before the objects, so that a change in between is noticed the next time.
 - `RecordingConnection.prepare` calls `refresh` before it prepares an app query. Never call it later: a connection must not be used by two threads.
 
 **Tests**
+- `everyKindOfObjectIsReadExceptSqlitesOwn`
 - `theSchemaIsReadAgainOnlyWhenItChanges`: inserting a row does not trigger a read, and creating an index does.
+- `remembersTheSchemaOfTheDatabase`: after one DAO call, the scout knows both tables of `ShopDatabase`.
+- `severalConnectionsCanRecordAtTheSameTime`: 8 connections on different threads, 200 reads each, 1,600 runs.
 
-**Done when:** the test passes, and the `ShopDatabase` schema shows both tables.
+**Done when:** the four tests pass on JVM and iOS.
 **Commit:** `feat: read and track the schema`
 
 #### Day 7: build the empty copy
 
 **Goal:** a private in-memory database with the same schema and no rows.
 
-**Files:** `schema/SchemaCopyFactory.kt`, `schema/SchemaCopy.kt`, `schema/Sql.kt`
+**Files:** `schema/SchemaCopyFactory.kt`, `schema/SchemaCopy.kt`, `schema/Sql.kt`, `schema/DatabaseSchema.kt`
 
 ```kotlin
+internal data class Column(val table: String, val name: String)
+
 internal fun SQLiteConnection.explain(sql: String): List<String>
 
 internal class SchemaCopyFactory(private val driver: SQLiteDriver) {
@@ -517,9 +523,9 @@ internal class SchemaCopyFactory(private val driver: SQLiteDriver) {
 }
 
 internal class SchemaCopy(connection: SQLiteConnection, schema: DatabaseSchema) : AutoCloseable {
-    val columns: List<Column>
     val views: List<SchemaObject>
-    fun planOf(sql: String, indexed: List<Column> = emptyList()): List<String>
+    val indexableColumns: List<Column>
+    fun planOf(sql: String): List<String>
 }
 ```
 
@@ -527,10 +533,14 @@ internal class SchemaCopy(connection: SQLiteConnection, schema: DatabaseSchema) 
 - Create objects in the order of `SchemaObjectType`. A virtual table comes first because it creates some of its own tables. Skip a name that already exists.
 - An object that cannot be created is skipped. A query that needs it will show up in `skippedQueries`.
 - `explain` runs `EXPLAIN QUERY PLAN` and returns column 3 of each row. The query itself never runs.
+- `indexableColumns` leaves out the first primary key column of each table, because it already has an index. Without this rule, `SELECT MAX(id)` gets a useless suggestion: its plan looks like a full read, but it is fast.
 - Before copying, explain `SELECT 1`. If that fails or returns no row, close the connection and throw: "This SQLiteDriver cannot return query plans. Pass analysisDriver = BundledSQLiteDriver() to IndexScout." `AndroidSQLiteDriver` is such a driver.
 
 **Tests**
 - `theCopyHasEveryObjectAndNoRows`: with `AUTOINCREMENT`, a full-text table, a view, an index and a trigger.
+- `aQueryIsPlannedWithoutRunning`
+- `theFirstPrimaryKeyColumnNeedsNoIndex`
+- `anObjectThatCannotBeCreatedIsLeftOut`
 - `aDriverWithoutQueryPlansIsRefused`: a fake driver returns no rows for `EXPLAIN`.
 
 **Done when:** `SELECT * FROM orders WHERE customerId = ?` on the copy gives `SCAN orders`.
@@ -544,6 +554,9 @@ internal class SchemaCopy(connection: SQLiteConnection, schema: DatabaseSchema) 
 
 ```kotlin
 internal fun countSlowSteps(plan: List<String>): Int
+
+// in SchemaCopy
+fun planOf(sql: String, indexed: List<Column> = emptyList()): List<String>
 ```
 
 **Rules**
@@ -555,8 +568,11 @@ internal fun countSlowSteps(plan: List<String>): Int
 - Prepare a new `EXPLAIN` statement for every trial, and close it. A reused one can still show an index that is already dropped.
 
 **Tests**
+- `everyKindOfSlowStepIsCounted`
+- `fastStepsAreNotCounted`
 - `olderPlanTextIsUnderstood`
-- `trialIndexesNeverStayBehindOrClash`
+- `trialIndexesNeverStayBehind`, also after a trial that fails
+- `trialIndexNamesNeverClash`
 
 **Done when:** the plan goes from `SCAN` to `SEARCH` with a trial index, and back to `SCAN` without it.
 **Commit:** `feat: compare plans with a trial index`
@@ -565,7 +581,7 @@ internal fun countSlowSteps(plan: List<String>): Int
 
 **Goal:** find the column for the common cases.
 
-**Files:** `analysis/CandidateColumns.kt`, `analysis/IndexTrial.kt`, `RuleCasesTest.kt`
+**Files:** `analysis/CandidateColumns.kt`, `analysis/IndexTrial.kt`, `RuleCases.kt`, `RuleCasesTest.kt`
 
 ```kotlin
 internal fun candidateColumns(sql: String, copy: SchemaCopy): List<Column>
@@ -575,8 +591,6 @@ internal data class TrialResult(val columns: List<Column>, val plan: List<String
 }
 
 internal class IndexTrial(sql: String, copy: SchemaCopy) {
-    val currentPlan: List<String>
-    val isSlow: Boolean
     fun fixesFor(candidates: List<Column>): List<TrialResult>
 }
 ```
@@ -584,10 +598,12 @@ internal class IndexTrial(sql: String, copy: SchemaCopy) {
 **Rules**
 - A column is a candidate when the query mentions both the column and its table, as whole words, in any letter case.
 - This is a guess on purpose, so you need no SQL parser. A wrong guess costs one more trial and never a wrong report.
-- Do not leave out primary key columns. The second column of a junction table's key often needs its own index.
+- Only the first primary key column is left out. The second column of a junction table's key often needs its own index.
 - Keep the columns that leave the fewest slow steps, if that is fewer than today. They are equally good, so the developer picks one.
 
-**Tests:** `everyRuleCase`, with the cases in [section 8](#8-rule-cases) marked Day 9.
+**Tests**
+- `everyRuleCase`, with the cases in [section 8](#8-rule-cases) marked Day 9.
+- `findsTheMissingIndexOfTheDaoQuery`: from a real DAO call to `orders(customerId)`.
 
 **Done when:** those cases pass on JVM and iOS.
 **Commit:** `feat: find the column that needs an index`
@@ -634,7 +650,8 @@ internal class Analyzer(private val copies: SchemaCopyFactory, private val check
 - Check the query that ran the most first.
 - Catch `SQLiteException` around one query only. Put that query in `skippedQueries` with the reason, and go on.
 - `ignoredTables` ignores letter case, and removes the candidates of those tables.
-- Add `analyze()`, `clear()`, `analysisDriver` and `ignoredTables` to `IndexScout`. Remove `recordedQueries` from Day 3.
+- Add `currentPlan` and `isSlow` to `IndexTrial`. A query that is fast today needs no trial.
+- Add `analyze()`, `clear()`, `analysisDriver` and `ignoredTables` to `IndexScout`. Remove `recordedQueries` and `currentSchema`.
 
 **Tests**
 - `aQueryThatCannotBePlannedIsSkippedWithItsReason`
@@ -870,7 +887,7 @@ Never cut the rule cases, the iOS tests or the README. They are what people judg
 
 ## 8. Rule cases
 
-These 29 cases are the specification. Put them in one table-driven test, `RuleCasesTest`. [detection_rules.py](detection_rules.py) runs the same cases in Python in less than a second, and it holds the schema that they use.
+These 30 cases are the specification. Put them in one table-driven test, `RuleCasesTest`. [detection_rules.py](detection_rules.py) runs the same cases in Python in less than a second, and it holds the schema that they use.
 
 **or** separates equally good choices. **and** joins indexes that are needed together.
 
@@ -893,6 +910,7 @@ These 29 cases are the specification. Put them in one table-driven test, `RuleCa
 | three tables | `SELECT * FROM customer c JOIN orders o ON o.customer_id = c.id JOIN item i ON i.order_id = o.id WHERE c.id = ?` | `orders(customer_id)` and `item(order_id)` | Day 10 |
 | junction table | `SELECT * FROM playlist_song WHERE song_id = ?` | `playlist_song(song_id)` | Day 9 |
 | newest value | `SELECT MAX(updated_at) FROM orders` | `orders(updated_at)` | Day 9 |
+| newest id | `SELECT MAX(id) FROM orders` | None | Day 9 |
 | view | `SELECT * FROM open_orders WHERE customer_id = ?` | `orders(customer_id)` or `orders(status)` | Day 10 |
 | view on a view | `SELECT * FROM open_big_orders WHERE customer_id = ?` | `orders(customer_id)` or `orders(status)` or `orders(total)` | Day 10 |
 | paging | `SELECT * FROM ( SELECT * FROM orders WHERE customer_id = ? ) LIMIT 20 OFFSET 40` | `orders(customer_id)` | Day 9 |
@@ -1156,6 +1174,7 @@ jobs:
 | Every index makes writes slower and the file bigger. | The README says to add only what your real queries need. |
 | `INSERT … SELECT` is not checked. | Only `SELECT`, `WITH`, `UPDATE` and `DELETE` are recorded. The README says so. |
 | Two in-memory databases look the same to the guard, because both are called `:memory:`. | Create a new `IndexScout` for each database, as in the examples. |
+| With `AndroidSQLiteDriver`, the phone's own SQLite can be older than the one that analyses, and can plan a query differently. | Day 17 tests this driver, and the README says so. |
 | SQLite plans with default guesses, not with your data. | The README says so. Measure on a real database when it matters. |
 | Deleting a parent row can scan the child table, and SQLite's plan does not show it. | Room's compiler already warns about foreign keys without an index. |
 | SQLite changes the text of its plans. | Only `PlanCost.kt` reads that text. The rule cases fail when an update changes it. |
