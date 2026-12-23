@@ -409,17 +409,19 @@ internal class QueryLog : RunRecorder {
 ```
 
 **Rules**
-- Keep an immutable `Map<String, Int>` inside an `AtomicReference`, and change it with `update { }`.
+- Keep an immutable `List<RecordedQuery>` inside an `AtomicReference`, and change it with `update { }`.
+- Do not use a `Map` here. On iOS a map creates its entry set while it is read, so two threads that read the same map can crash the app.
 - `RecordingConnection` receives `RunRecorder`, not `QueryLog`.
 - Record when the statement runs, not when it is prepared. Room may keep a statement from before `clear()` and run it again.
 - Remove the public `queries` property from Day 1. Until Day 11, tests can read `internal val recordedQueries` instead.
 
 **Tests**
 - `countsRunsFromManyThreads`: 8 coroutines × 1,000 runs = 8,000.
+- `everyQueryHasItsOwnCount`
 - `clearForgetsEverything`
 - `aStatementPreparedBeforeClearIsStillCounted`
 
-**Done when:** the three tests pass on JVM and iOS.
+**Done when:** the four tests pass on JVM and iOS.
 **Commit:** `feat: add a thread-safe query log`
 
 #### Day 4: only the app's queries

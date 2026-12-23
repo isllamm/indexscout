@@ -15,15 +15,22 @@ internal data class RecordedQuery(val sql: String, val runs: Int)
 /** Counts runs per query. Safe to use from several threads. */
 @OptIn(ExperimentalAtomicApi::class)
 internal class QueryLog : RunRecorder {
-    private val runsBySql = AtomicReference(emptyMap<String, Int>())
+    /** Not a map: on iOS a map changes its own fields while it is read, so threads cannot share one. */
+    private val queries = AtomicReference(emptyList<RecordedQuery>())
 
     override fun recordRun(sql: String) {
-        runsBySql.update { runs -> runs + (sql to runs.getOrElse(sql) { 0 } + 1) }
+        queries.update { list ->
+            if (list.none { it.sql == sql }) {
+                list + RecordedQuery(sql, runs = 1)
+            } else {
+                list.map { if (it.sql == sql) it.copy(runs = it.runs + 1) else it }
+            }
+        }
     }
 
-    fun snapshot(): List<RecordedQuery> = runsBySql.load().map { (sql, runs) -> RecordedQuery(sql, runs) }
+    fun snapshot(): List<RecordedQuery> = queries.load()
 
     fun clear() {
-        runsBySql.store(emptyMap())
+        queries.store(emptyList())
     }
 }

@@ -20,6 +20,12 @@ class QueryLogTest {
     }
 
     @Test
+    fun everyQueryHasItsOwnCount() {
+        listOf("SELECT 1", "SELECT 2", "SELECT 1").forEach(log::recordRun)
+        assertEquals(listOf(RecordedQuery("SELECT 1", runs = 2), RecordedQuery("SELECT 2", runs = 1)), log.snapshot())
+    }
+
+    @Test
     fun clearForgetsEverything() {
         log.recordRun("SELECT 1")
         log.clear()
