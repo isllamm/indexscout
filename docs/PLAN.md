@@ -92,6 +92,7 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 | Tests on JVM | 30 of 30 passed |
 | The common tests on an iOS simulator | 29 of 29 passed |
 | The common tests on an Android 15 emulator, on Day 16 | 44 of 44 passed |
+| `AndroidSQLiteDriver` on the same emulator, on Day 17 | 3 of 3 passed, one of them with 400 parallel reads |
 | The rule cases on the bundled SQLite 3.50.1 | 29 of 29. Adding a suggested index always ended the report. Case 30 was added later, on Day 9. |
 | A file database with several connections | 400 parallel reads, 400 runs counted |
 | `./gradlew check`, with format, warnings and API check | Passed |
@@ -102,7 +103,6 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 
 | Not checked | When you will know |
 |---|---|
-| `AndroidSQLiteDriver` in a running app. What this plan says about it comes from its source code. | Day 17 |
 | Signing, uploading and releasing | Days 19 and 20 |
 
 ## 4. How it works
@@ -308,7 +308,7 @@ Every step also has to pass `./gradlew check`.
 
 **Week 4: ship it**
 - [x] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
-- [ ] [Day 17: Android's own driver, and Android in CI](#day-17-androids-own-driver-and-android-in-ci)
+- [x] [Day 17: Android's own driver, and Android in CI](#day-17-androids-own-driver-and-android-in-ci)
 - [ ] [Day 18: write for the user](#day-18-write-for-the-user)
 - [ ] [Day 19: rehearse the release](#day-19-rehearse-the-release)
 - [ ] [Day 20: release 0.1.0](#day-20-release-010)
@@ -823,13 +823,15 @@ dependencies {
 **Rules**
 - `AndroidSQLiteDriver` returns rows only for statements that start with `SELECT`, `PRAGMA` or `WITH`, so it cannot return a query plan.
 - Add `androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "sqlite" }` to the version catalog. Use it in the Android test source set only.
-- Add the `android` job from section 9.
+- Split CI into three jobs, as in section 9. GitHub sometimes has no free macOS machine and gives up after 15 minutes, so only the iOS tests should wait for one.
+- Run the Android tests on API 23, the oldest that the library supports, and on a recent one.
 
 **Tests**
 - `androidDriverWorksWithTheBundledDriverForAnalysis`: `IndexScout(AndroidSQLiteDriver(), analysisDriver = BundledSQLiteDriver())` finds the missing index.
+- `parallelReadsOnTheAndroidDriverAreAllCounted`: this driver has its own connection pool, so many threads share one connection.
 - `androidDriverAloneExplainsWhatToDo`: `analyze()` throws the message from Day 7.
 
-**Done when:** both CI jobs are green.
+**Done when:** the three CI jobs are green.
 **Commit:** `test: cover AndroidSQLiteDriver`
 
 #### Day 18: write for the user
@@ -1027,7 +1029,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Needs no Mac, so it still gives an answer when GitHub has no free macOS machine.
   check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew check
+
+  ios:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -1037,12 +1052,16 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew check :indexscout:assemble
+      - run: ./gradlew :indexscout:iosSimulatorArm64Test :indexscout:assemble
 
-  # From Day 17
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Android that the library supports, and a recent one.
+        api-level: [23, 35]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -1057,7 +1076,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           script: ./gradlew :indexscout:connectedAndroidDeviceTest
 ```

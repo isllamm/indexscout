@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.androidx.sqlite.bundled)
         }
         getByName("androidDeviceTest").dependencies {
+            implementation(libs.androidx.sqlite.framework)
             implementation(libs.androidx.test.runner)
         }
     }
