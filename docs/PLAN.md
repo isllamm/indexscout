@@ -300,7 +300,7 @@ Every step also has to pass `./gradlew check`.
 - [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
 
 **Week 3: tell the developer**
-- [ ] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
+- [x] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
 - [ ] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
 - [ ] [Day 13: the test helper](#day-13-the-test-helper)
 - [ ] [Day 14: a small sample](#day-14-a-small-sample)
@@ -654,7 +654,11 @@ internal class Analyzer(private val copies: SchemaCopyFactory, private val check
 
 **Tests**
 - `aQueryThatCannotBePlannedIsSkippedWithItsReason`
+- `theQueryThatRanTheMostIsFirst`
+- `ignoredTablesAreNotReported`, in any letter case
+- `theMissingIndexOfTheDaoQueryIsFound`, `everyRunOfTheDaoQueryIsCounted` and `onlyTheDaoQueryIsChecked`: the tests of the first two weeks, now through `analyze()`.
 - `listsFlowsAndUpdatesAreRecordedOnce`: two list sizes, one `Flow` and one update give three queries.
+- `theAnalysisDriverOpensTheCopy`
 
 **Done when:** `analyze()` on the test database reports `orders.customerId` and nothing else.
 **Commit:** `feat: analyze recorded queries`

@@ -9,6 +9,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "customer")
 data class Customer(@PrimaryKey val id: Long, val name: String)
@@ -30,6 +31,15 @@ interface ShopDao {
 
     @Query("SELECT * FROM orders WHERE customerId = :customerId")
     suspend fun ordersOf(customerId: Long): List<Order>
+
+    @Query("SELECT * FROM orders WHERE customerId IN (:customerIds)")
+    suspend fun ordersOfAny(customerIds: List<Long>): List<Order>
+
+    @Query("SELECT * FROM orders WHERE customerId = :customerId")
+    fun watchOrdersOf(customerId: Long): Flow<List<Order>>
+
+    @Query("UPDATE orders SET status = :status WHERE customerId = :customerId")
+    suspend fun setStatus(customerId: Long, status: String): Int
 }
 
 @Database(entities = [Customer::class, Order::class], version = 1, exportSchema = false)
