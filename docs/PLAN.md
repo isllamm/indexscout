@@ -301,7 +301,7 @@ Every step also has to pass `./gradlew check`.
 
 **Week 3: tell the developer**
 - [x] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
-- [ ] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
+- [x] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
 - [ ] [Day 13: the test helper](#day-13-the-test-helper)
 - [ ] [Day 14: a small sample](#day-14-a-small-sample)
 - [ ] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)

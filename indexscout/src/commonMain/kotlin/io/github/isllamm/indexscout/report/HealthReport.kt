@@ -1,6 +1,6 @@
 package io.github.isllamm.indexscout.report
 
-/** What `IndexScout.analyze()` found. */
+/** What `IndexScout.analyze()` found. Print it to read it. */
 public class HealthReport internal constructor(
     /** Problems with a proven fix. The query that ran the most is first. */
     public val findings: List<Finding>,
@@ -11,6 +11,8 @@ public class HealthReport internal constructor(
 ) {
     /** True when no checked query needs a new index. */
     public val isHealthy: Boolean get() = findings.isEmpty()
+
+    override fun toString(): String = renderText(this)
 }
 
 /** One problem in one query. */
