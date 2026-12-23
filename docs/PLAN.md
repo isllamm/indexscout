@@ -973,6 +973,9 @@ indent_size = 4
 [*.{kt,kts}]
 max_line_length = 120
 ktlint_code_style = intellij_idea
+
+[*.{yml,yaml}]
+indent_size = 2
 ```
 
 ### Commands

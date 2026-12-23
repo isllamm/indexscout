@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.maven.publish)
+    alias(libs.plugins.spotless)
 }
 
 group = "io.github.isllamm"
@@ -13,8 +14,11 @@ version = "0.1.0-SNAPSHOT"
 kotlin {
     explicitApi()
 
-    // Room's test database needs an expect/actual object, which Kotlin still marks as beta.
-    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+    compilerOptions {
+        // Room's test database needs an expect/actual object, which Kotlin still marks as beta.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+        allWarningsAsErrors = true
+    }
 
     jvm {
         compilerOptions { jvmTarget = JvmTarget.JVM_11 }
@@ -47,6 +51,13 @@ dependencies {
     add("kspJvmTest", libs.androidx.room3.compiler)
     add("kspIosArm64Test", libs.androidx.room3.compiler)
     add("kspIosSimulatorArm64Test", libs.androidx.room3.compiler)
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
 }
 
 mavenPublishing {

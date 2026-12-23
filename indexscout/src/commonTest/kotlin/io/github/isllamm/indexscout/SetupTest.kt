@@ -2,9 +2,9 @@ package io.github.isllamm.indexscout
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.test.runTest
 
 /** Proves that Room, its code generator and the bundled driver work on every tested platform. */
 class SetupTest {

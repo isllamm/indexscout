@@ -8,10 +8,12 @@ Finds missing SQLite indexes in Kotlin Multiplatform apps that use Room, and che
 
 Android, iOS and JVM.
 
-## Run the tests
+## Run the checks
+
+This runs the tests on the JVM and on an iOS simulator, and checks the code format.
 
 ```bash
-./gradlew :indexscout:jvmTest :indexscout:iosSimulatorArm64Test
+./gradlew check
 ```
 
 ## License

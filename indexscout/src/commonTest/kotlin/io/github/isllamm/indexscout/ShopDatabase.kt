@@ -15,12 +15,7 @@ data class Customer(@PrimaryKey val id: Long, val name: String)
 
 /** No index on [customerId], on purpose: this is the problem the library should find. */
 @Entity(tableName = "orders")
-data class Order(
-    @PrimaryKey val id: Long,
-    val customerId: Long,
-    val status: String,
-    val total: Double,
-)
+data class Order(@PrimaryKey val id: Long, val customerId: Long, val status: String, val total: Double)
 
 @Dao
 interface ShopDao {
