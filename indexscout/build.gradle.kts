@@ -83,7 +83,7 @@ mavenPublishing {
         developers {
             developer {
                 id = "isllamm"
-                name = "isllamm"
+                name = "Islam Essam"
                 email = "37776598+isllamm@users.noreply.github.com"
                 url = "https://github.com/isllamm"
                 organization = "isllamm"

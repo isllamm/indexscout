@@ -279,7 +279,7 @@ public class SkippedQuery {
 
 - **Constructors of the report classes are `internal`.** You can add a property later without breaking users.
 - **`columns` is a list from day one.** Multi-column indexes in 0.2 will not change the API.
-- **`assertHealthy` is `inline`.** Its block can call `suspend` functions, so the library needs no coroutines dependency.
+- **`assertHealthy` is `inline`.** Its block can call `suspend` functions, so the library needs no coroutines dependency. It calls `throwIfUnhealthy`, which is internal, and that is why the files in `indexscout/api/` list this function too.
 
 ---
 
@@ -1119,7 +1119,7 @@ This part of `mavenPublishing { pom { … } }` is about you. Kotlin checks it wi
 developers {
     developer {
         id = "isllamm"
-        name = "isllamm"
+        name = "Islam Essam"
         email = "37776598+isllamm@users.noreply.github.com"
         url = "https://github.com/isllamm"
         organization = "isllamm"
@@ -1133,36 +1133,60 @@ scm {
 }
 ```
 
-Nothing on Maven Central can be changed or deleted after the release. Today the name is your GitHub login and the email is GitHub's private address. Change them before the release if you want to show something else.
+Nothing on Maven Central can be changed or deleted after the release. The email is GitHub's private address, so your real one stays private.
 
 ### 2. Create the signing key
 
-Do this yourself. Never paste the key or its password in a chat, an issue or a file in the repository. Choose **RSA and RSA** with **4096** bits. The rehearsal used this kind, and it signs with the primary key, as Maven Central wants.
+Do this yourself. Never paste the key or its password in a chat, an issue or a file in the repository.
 
 ```bash
 gpg --full-generate-key
 ```
 
-```bash
-gpg --keyserver keyserver.ubuntu.com --send-keys <key id>
-```
+| Question | Answer |
+|---|---|
+| Kind of key | `1`, which is RSA and RSA. It signs with the primary key, as Maven Central wants. |
+| Size | `4096` |
+| Valid for | `2y`. You can make it longer later. |
+| Name and email | The same two as in the POM. The next command makes them public. |
+| Comment | Leave it empty. |
+| Password | A new one from your password manager. Press Tab to reach the second field. |
+
+Maven Central looks for your public key on a key server. This finds the key by its email and sends it there:
 
 ```bash
-gpg --export-secret-keys --armor <key id>
+gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$(gpg --list-keys --with-colons 37776598+isllamm@users.noreply.github.com | awk -F: '/^fpr/ {print $10; exit}')"
 ```
 
-The last command prints the private key. Copy it straight into the GitHub secret below, and keep a backup of the key and its password in your password manager.
+Keep a backup of the key and its password in your password manager.
 
 ### 3. Add the secrets
 
-In Central Portal, generate a user token. It is not your login password. Then add four secrets to a GitHub environment called `maven-central`:
+In Central Portal, generate a user token. It is not your login password. The secrets go to a GitHub environment called `maven-central`. This creates it:
 
-| Secret | Value |
-|---|---|
-| `MAVEN_CENTRAL_USERNAME` | User token name |
-| `MAVEN_CENTRAL_PASSWORD` | User token password |
-| `SIGNING_KEY` | The exported private key |
-| `SIGNING_KEY_PASSWORD` | The key's password |
+```bash
+gh api -X PUT repos/isllamm/indexscout/environments/maven-central
+```
+
+Each of these asks for one value and does not show it: the name of the user token, its password, and the password of the signing key.
+
+```bash
+gh secret set MAVEN_CENTRAL_USERNAME --env maven-central -R isllamm/indexscout
+```
+
+```bash
+gh secret set MAVEN_CENTRAL_PASSWORD --env maven-central -R isllamm/indexscout
+```
+
+```bash
+gh secret set SIGNING_KEY_PASSWORD --env maven-central -R isllamm/indexscout
+```
+
+The private key goes from gpg straight to GitHub, so it never shows on the screen:
+
+```bash
+gpg --export-secret-keys --armor 37776598+isllamm@users.noreply.github.com | gh secret set SIGNING_KEY --env maven-central -R isllamm/indexscout
+```
 
 ### 4. `.github/workflows/release.yml`
 
@@ -1220,14 +1244,14 @@ jobs:
 
 ## 12. Release checklist
 
-- [ ] The POM has the name and the email that you want to show forever.
+- [x] The POM has the name and the email that you want to show forever.
 - [ ] The four secrets from section 10 are in the GitHub environment `maven-central`.
-- [ ] The files in `indexscout/api/` match section 6.
-- [ ] The README example compiles when you copy it into a new project.
+- [x] The files in `indexscout/api/` match section 6.
+- [x] The README example compiles when you copy it into a new project.
 - [ ] The README no longer says "Not released yet".
 - [ ] In `CHANGELOG.md`, `[Unreleased]` became `[0.1.0]` with today's date.
 - [ ] `version = "0.1.0"`, without `-SNAPSHOT`.
-- [ ] Push to `main`. All CI jobs are green on that commit.
+- [ ] Push to `main`. All CI jobs are green on that commit. When GitHub has no free Mac, run the iOS tests on your own Mac, and start that job again later.
 - [ ] Push the tag `v0.1.0`. The Release workflow is green.
 - [ ] In Central Portal the upload shows as validated. Look at the file list, then press **Publish**.
 - [ ] A new, empty project gets `io.github.isllamm:indexscout:0.1.0` from `mavenCentral()`.
