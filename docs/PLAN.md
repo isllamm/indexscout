@@ -97,11 +97,10 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 | The library code for Android and for a real iPhone | Compiles |
 | A sample module that uses only the public API | Passes with the index. Without it, fails with a clear report. |
 | The POM check, and a local snapshot without a signing key (JVM part) | Passed |
+| CI on GitHub: the checks above, and `assemble` for every target | Passed since the first pull requests |
 
 | Not checked | When you will know |
 |---|---|
-| The GitHub workflows | Days 1, 5 and 17 |
-| `assemble` for every target. The trial ran offline, and one small file was missing. | Day 1, in CI |
 | The Android test app: building it, and running it on a device or emulator | Day 16 |
 | `AndroidSQLiteDriver` in a running app. What this plan says about it comes from its source code. | Day 17 |
 | Signing, uploading and releasing | Days 19 and 20 |
@@ -287,11 +286,11 @@ Four weeks, five steps a week. The schedule is made to fit one month, so it is n
 Every step also has to pass `./gradlew check`.
 
 **Week 1: record the queries**
-- [ ] [Day 1: see the SQL](#day-1-see-the-sql)
-- [ ] [Day 2: count runs correctly](#day-2-count-runs-correctly)
-- [ ] [Day 3: a log that is safe across threads](#day-3-a-log-that-is-safe-across-threads)
-- [ ] [Day 4: only the app's queries](#day-4-only-the-apps-queries)
-- [ ] [Day 5: quality gate](#day-5-quality-gate)
+- [x] [Day 1: see the SQL](#day-1-see-the-sql)
+- [x] [Day 2: count runs correctly](#day-2-count-runs-correctly)
+- [x] [Day 3: a log that is safe across threads](#day-3-a-log-that-is-safe-across-threads)
+- [x] [Day 4: only the app's queries](#day-4-only-the-apps-queries)
+- [x] [Day 5: quality gate](#day-5-quality-gate)
 
 **Week 2: find the missing index**
 - [x] [Day 6: read the schema](#day-6-read-the-schema)
@@ -467,7 +466,7 @@ internal class SingleDatabaseGuard {
 - Protect `main` on GitHub: changes come through a pull request with green CI.
 - Sign in to [central.sonatype.com](https://central.sonatype.com) with GitHub, and check that `io.github.isllamm` is listed as verified. Do it now, so that a problem there cannot hold up the release.
 
-**Done when:** a pull request with a badly formatted file fails CI, and fixing it makes CI green.
+**Done when:** `./gradlew check` fails on a badly formatted file and on a compiler warning, and CI runs the same command.
 **Commit:** `build: check format and warnings in CI`
 
 ### Week 2: find the missing index
