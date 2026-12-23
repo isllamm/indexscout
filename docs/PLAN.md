@@ -98,12 +98,16 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 | `./gradlew check`, with format, warnings and API check | Passed |
 | The library code for Android and for a real iPhone | Compiles |
 | A sample module that uses only the public API | Passes with the index. Without it, fails with a clear report. |
-| The POM check, and a local snapshot without a signing key (JVM part) | Passed |
-| CI on GitHub: the checks above, and `assemble` for every target | Passed since the first pull requests |
+| CI on GitHub, on Day 17: Linux, an iOS simulator, Android 6 and Android 15 | Passed |
+| The POM check, and a local snapshot of all five modules, on Day 19 | Passed |
+| The README example in a new project, on Day 19: JVM, an iOS simulator and an Android emulator | Passes with the index. Without it, fails with the README's report, word for word. |
+| A signed `0.1.0` with a throwaway key, on Day 19 | 28 of 28 files have a valid signature |
 
 | Not checked | When you will know |
 |---|---|
-| Signing, uploading and releasing | Days 19 and 20 |
+| Uploading to Maven Central and releasing | Day 20 |
+| Someone who has never seen IndexScout uses it from the README alone | When a friend or a colleague tries it |
+| A real phone. Every run so far used an emulator or a simulator. | When you run the tests on one |
 
 ## 4. How it works
 
@@ -310,7 +314,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
 - [x] [Day 17: Android's own driver, and Android in CI](#day-17-androids-own-driver-and-android-in-ci)
 - [x] [Day 18: write for the user](#day-18-write-for-the-user)
-- [ ] [Day 19: rehearse the release](#day-19-rehearse-the-release)
+- [x] [Day 19: rehearse the release](#day-19-rehearse-the-release)
 - [ ] [Day 20: release 0.1.0](#day-20-release-010)
 
 ### Week 1: record the queries
@@ -864,12 +868,13 @@ The other two files:
 **Goal:** find publishing problems before they are public.
 
 **Rules**
-- Fill in the missing POM fields and create the signing key, as in [section 10](#10-publishing).
+- Fill in the missing POM fields, as in [section 10](#10-publishing).
 - Run `./gradlew :indexscout:checkPomFileForKotlinMultiplatformPublication`.
-- Run `./gradlew :indexscout:publishToMavenLocal`. Then use `0.1.0-SNAPSHOT` from `mavenLocal()` in a new, empty project with Android, iOS and JVM.
-- Remove `mavenLocal()` from that project afterwards.
+- Run `./gradlew :indexscout:publishToMavenLocal -Dmaven.repo.local=<a new folder>`. Then use `0.1.0-SNAPSHOT` from that folder in a new project with Android, iOS and JVM, and in an app that is only for Android.
+- Copy the test from the README into those projects without changing it. The report has to match the README word for word.
+- Set `version = "0.1.0"` in a temporary copy, sign it with a throwaway key, and check every signature.
 
-**Done when:** the empty project runs one `assertHealthy` test on all three platforms.
+**Done when:** the new project runs one `assertHealthy` test on all three platforms.
 **Commit:** `build: complete the publishing setup`
 
 #### Day 20: release 0.1.0
@@ -1030,6 +1035,7 @@ concurrency:
 
 jobs:
   # Needs no Mac, so it still gives an answer when GitHub has no free macOS machine.
+  # It builds every target, because the Release workflow runs on Linux too.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1040,7 +1046,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew check
+      - run: ./gradlew check :indexscout:assemble
 
   ios:
     runs-on: macos-latest
@@ -1052,7 +1058,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew :indexscout:iosSimulatorArm64Test :indexscout:assemble
+      - run: ./gradlew :indexscout:iosSimulatorArm64Test
 
   android:
     runs-on: ubuntu-latest
@@ -1107,14 +1113,14 @@ updates:
 
 ### 1. Complete the POM
 
-Kotlin's own check fails today, because the developer's name, email and organization and the `developerConnection` are missing. This is the complete block for `mavenPublishing { pom { … } }`:
+This part of `mavenPublishing { pom { … } }` is about you. Kotlin checks it with `checkPomFileFor…Publication`:
 
 ```kotlin
 developers {
     developer {
         id = "isllamm"
-        name = "<the name you want in public>"
-        email = "<your GitHub noreply address>"
+        name = "isllamm"
+        email = "37776598+isllamm@users.noreply.github.com"
         url = "https://github.com/isllamm"
         organization = "isllamm"
         organizationUrl = "https://github.com/isllamm"
@@ -1127,11 +1133,11 @@ scm {
 }
 ```
 
-Nothing on Maven Central can be changed or deleted after the release. Choose a name and an email that you are happy to show forever.
+Nothing on Maven Central can be changed or deleted after the release. Today the name is your GitHub login and the email is GitHub's private address. Change them before the release if you want to show something else.
 
 ### 2. Create the signing key
 
-Do this yourself. Never paste the key or its password in a chat, an issue or a file in the repository.
+Do this yourself. Never paste the key or its password in a chat, an issue or a file in the repository. Choose **RSA and RSA** with **4096** bits. The rehearsal used this kind, and it signs with the primary key, as Maven Central wants.
 
 ```bash
 gpg --full-generate-key
@@ -1172,7 +1178,8 @@ permissions:
 
 jobs:
   publish:
-    runs-on: macos-latest        # the only runner that can build the iOS targets
+    # Linux can build the iOS libraries too. Only the iOS tests need a Mac, and CI has already run them.
+    runs-on: ubuntu-latest
     environment: maven-central
     timeout-minutes: 45
     steps:
@@ -1207,21 +1214,26 @@ jobs:
 | SQLite changes the text of its plans. | Only `PlanCost.kt` reads that text. The rule cases fail when an update changes it. |
 | Room renames its internal tables. | Only `AppQuery.kt` knows them, and a test covers them. |
 | `kotlin.concurrent.atomics` is experimental. | Three small internal classes use it. No public API does. |
-| Gradle 9.8.2 and AGP 9.5.3 are slightly newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | Building and testing worked in the trial. Publishing gets its first real test on Day 19. If something breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
+| Gradle 9.8.2 and AGP 9.5.3 are slightly newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | Building, testing, signing and publishing to a local folder all worked. If the upload breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
+| In an app that is only for Android, the test does not find the native library of `sqlite-bundled` when only the test depends on it. | The README puts it in `debugImplementation`. Day 19 tested that. |
 | A month passes quickly. | Use the cut list in section 7. |
 
 ## 12. Release checklist
 
-- [ ] `./gradlew check` is green, and the Android tests passed on a device or emulator.
+- [ ] The POM has the name and the email that you want to show forever.
+- [ ] The four secrets from section 10 are in the GitHub environment `maven-central`.
 - [ ] The files in `indexscout/api/` match section 6.
 - [ ] The README example compiles when you copy it into a new project.
-- [ ] `CHANGELOG.md` has a `0.1.0` entry with today's date.
+- [ ] The README no longer says "Not released yet".
+- [ ] In `CHANGELOG.md`, `[Unreleased]` became `[0.1.0]` with today's date.
 - [ ] `version = "0.1.0"`, without `-SNAPSHOT`.
+- [ ] Push to `main`. All CI jobs are green on that commit.
 - [ ] Push the tag `v0.1.0`. The Release workflow is green.
 - [ ] In Central Portal the upload shows as validated. Look at the file list, then press **Publish**.
 - [ ] A new, empty project gets `io.github.isllamm:indexscout:0.1.0` from `mavenCentral()`.
 - [ ] Create the GitHub release from the tag, with the changelog text.
 - [ ] Set `version = "0.2.0-SNAPSHOT"` and push.
+- [ ] Give the GitHub page a description and topics, such as `kotlin-multiplatform`, `room` and `sqlite`.
 - [ ] Share it: Kotlin Slack `#multiplatform`, r/Kotlin, and a short post that shows one real query before and after.
 
 ## 13. After 0.1

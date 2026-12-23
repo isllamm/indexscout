@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   # Needs no Mac, so it still gives an answer when GitHub has no free macOS machine.
+  # It builds every target, because the Release workflow runs on Linux too.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -24,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew check
+      - run: ./gradlew check :indexscout:assemble
 
   ios:
     runs-on: macos-latest
@@ -36,7 +37,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew :indexscout:iosSimulatorArm64Test :indexscout:assemble
+      - run: ./gradlew :indexscout:iosSimulatorArm64Test
 
   android:
     runs-on: ubuntu-latest

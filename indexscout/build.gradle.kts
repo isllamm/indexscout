@@ -83,12 +83,17 @@ mavenPublishing {
         developers {
             developer {
                 id = "isllamm"
+                name = "isllamm"
+                email = "37776598+isllamm@users.noreply.github.com"
                 url = "https://github.com/isllamm"
+                organization = "isllamm"
+                organizationUrl = "https://github.com/isllamm"
             }
         }
         scm {
             url = "https://github.com/isllamm/indexscout"
             connection = "scm:git:https://github.com/isllamm/indexscout.git"
+            developerConnection = "scm:git:ssh://git@github.com/isllamm/indexscout.git"
         }
     }
 }
