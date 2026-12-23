@@ -1,0 +1,73 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.isllamm:indexscout>
+sealed interface io.github.isllamm.indexscout.report/Finding { // io.github.isllamm.indexscout.report/Finding|null[0]
+    abstract val runs // io.github.isllamm.indexscout.report/Finding.runs|{}runs[0]
+        abstract fun <get-runs>(): kotlin/Int // io.github.isllamm.indexscout.report/Finding.runs.<get-runs>|<get-runs>(){}[0]
+    abstract val sql // io.github.isllamm.indexscout.report/Finding.sql|{}sql[0]
+        abstract fun <get-sql>(): kotlin/String // io.github.isllamm.indexscout.report/Finding.sql.<get-sql>|<get-sql>(){}[0]
+}
+
+final class io.github.isllamm.indexscout.report/HealthReport { // io.github.isllamm.indexscout.report/HealthReport|null[0]
+    final val checkedQueries // io.github.isllamm.indexscout.report/HealthReport.checkedQueries|{}checkedQueries[0]
+        final fun <get-checkedQueries>(): kotlin/Int // io.github.isllamm.indexscout.report/HealthReport.checkedQueries.<get-checkedQueries>|<get-checkedQueries>(){}[0]
+    final val findings // io.github.isllamm.indexscout.report/HealthReport.findings|{}findings[0]
+        final fun <get-findings>(): kotlin.collections/List<io.github.isllamm.indexscout.report/Finding> // io.github.isllamm.indexscout.report/HealthReport.findings.<get-findings>|<get-findings>(){}[0]
+    final val isHealthy // io.github.isllamm.indexscout.report/HealthReport.isHealthy|{}isHealthy[0]
+        final fun <get-isHealthy>(): kotlin/Boolean // io.github.isllamm.indexscout.report/HealthReport.isHealthy.<get-isHealthy>|<get-isHealthy>(){}[0]
+    final val skippedQueries // io.github.isllamm.indexscout.report/HealthReport.skippedQueries|{}skippedQueries[0]
+        final fun <get-skippedQueries>(): kotlin.collections/List<io.github.isllamm.indexscout.report/SkippedQuery> // io.github.isllamm.indexscout.report/HealthReport.skippedQueries.<get-skippedQueries>|<get-skippedQueries>(){}[0]
+
+    final fun toString(): kotlin/String // io.github.isllamm.indexscout.report/HealthReport.toString|toString(){}[0]
+}
+
+final class io.github.isllamm.indexscout.report/IndexFix { // io.github.isllamm.indexscout.report/IndexFix|null[0]
+    final val indexes // io.github.isllamm.indexscout.report/IndexFix.indexes|{}indexes[0]
+        final fun <get-indexes>(): kotlin.collections/List<io.github.isllamm.indexscout.report/SuggestedIndex> // io.github.isllamm.indexscout.report/IndexFix.indexes.<get-indexes>|<get-indexes>(){}[0]
+    final val newPlan // io.github.isllamm.indexscout.report/IndexFix.newPlan|{}newPlan[0]
+        final fun <get-newPlan>(): kotlin.collections/List<kotlin/String> // io.github.isllamm.indexscout.report/IndexFix.newPlan.<get-newPlan>|<get-newPlan>(){}[0]
+}
+
+final class io.github.isllamm.indexscout.report/MissingIndex : io.github.isllamm.indexscout.report/Finding { // io.github.isllamm.indexscout.report/MissingIndex|null[0]
+    final val currentPlan // io.github.isllamm.indexscout.report/MissingIndex.currentPlan|{}currentPlan[0]
+        final fun <get-currentPlan>(): kotlin.collections/List<kotlin/String> // io.github.isllamm.indexscout.report/MissingIndex.currentPlan.<get-currentPlan>|<get-currentPlan>(){}[0]
+    final val fixes // io.github.isllamm.indexscout.report/MissingIndex.fixes|{}fixes[0]
+        final fun <get-fixes>(): kotlin.collections/List<io.github.isllamm.indexscout.report/IndexFix> // io.github.isllamm.indexscout.report/MissingIndex.fixes.<get-fixes>|<get-fixes>(){}[0]
+    final val runs // io.github.isllamm.indexscout.report/MissingIndex.runs|{}runs[0]
+        final fun <get-runs>(): kotlin/Int // io.github.isllamm.indexscout.report/MissingIndex.runs.<get-runs>|<get-runs>(){}[0]
+    final val sql // io.github.isllamm.indexscout.report/MissingIndex.sql|{}sql[0]
+        final fun <get-sql>(): kotlin/String // io.github.isllamm.indexscout.report/MissingIndex.sql.<get-sql>|<get-sql>(){}[0]
+}
+
+final class io.github.isllamm.indexscout.report/SkippedQuery { // io.github.isllamm.indexscout.report/SkippedQuery|null[0]
+    final val reason // io.github.isllamm.indexscout.report/SkippedQuery.reason|{}reason[0]
+        final fun <get-reason>(): kotlin/String // io.github.isllamm.indexscout.report/SkippedQuery.reason.<get-reason>|<get-reason>(){}[0]
+    final val sql // io.github.isllamm.indexscout.report/SkippedQuery.sql|{}sql[0]
+        final fun <get-sql>(): kotlin/String // io.github.isllamm.indexscout.report/SkippedQuery.sql.<get-sql>|<get-sql>(){}[0]
+}
+
+final class io.github.isllamm.indexscout.report/SuggestedIndex { // io.github.isllamm.indexscout.report/SuggestedIndex|null[0]
+    final val columns // io.github.isllamm.indexscout.report/SuggestedIndex.columns|{}columns[0]
+        final fun <get-columns>(): kotlin.collections/List<kotlin/String> // io.github.isllamm.indexscout.report/SuggestedIndex.columns.<get-columns>|<get-columns>(){}[0]
+    final val table // io.github.isllamm.indexscout.report/SuggestedIndex.table|{}table[0]
+        final fun <get-table>(): kotlin/String // io.github.isllamm.indexscout.report/SuggestedIndex.table.<get-table>|<get-table>(){}[0]
+}
+
+final class io.github.isllamm.indexscout/IndexScout : androidx.sqlite/SQLiteDriver { // io.github.isllamm.indexscout/IndexScout|null[0]
+    constructor <init>(androidx.sqlite/SQLiteDriver, androidx.sqlite/SQLiteDriver = ..., kotlin.collections/Set<kotlin/String> = ...) // io.github.isllamm.indexscout/IndexScout.<init>|<init>(androidx.sqlite.SQLiteDriver;androidx.sqlite.SQLiteDriver;kotlin.collections.Set<kotlin.String>){}[0]
+
+    final val hasConnectionPool // io.github.isllamm.indexscout/IndexScout.hasConnectionPool|{}hasConnectionPool[0]
+        final fun <get-hasConnectionPool>(): kotlin/Boolean // io.github.isllamm.indexscout/IndexScout.hasConnectionPool.<get-hasConnectionPool>|<get-hasConnectionPool>(){}[0]
+
+    final fun analyze(): io.github.isllamm.indexscout.report/HealthReport // io.github.isllamm.indexscout/IndexScout.analyze|analyze(){}[0]
+    final fun clear() // io.github.isllamm.indexscout/IndexScout.clear|clear(){}[0]
+    final fun open(kotlin/String): androidx.sqlite/SQLiteConnection // io.github.isllamm.indexscout/IndexScout.open|open(kotlin.String){}[0]
+}
+
+final fun (io.github.isllamm.indexscout.report/HealthReport).io.github.isllamm.indexscout/throwIfUnhealthy() // io.github.isllamm.indexscout/throwIfUnhealthy|throwIfUnhealthy@io.github.isllamm.indexscout.report.HealthReport(){}[0]
+final inline fun <#A: kotlin/Any?> (io.github.isllamm.indexscout/IndexScout).io.github.isllamm.indexscout/assertHealthy(kotlin/Function0<#A>): #A // io.github.isllamm.indexscout/assertHealthy|assertHealthy@io.github.isllamm.indexscout.IndexScout(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]

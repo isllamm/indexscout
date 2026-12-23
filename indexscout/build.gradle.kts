@@ -1,11 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.maven.publish)
-    alias(libs.plugins.spotless)
 }
 
 group = "io.github.isllamm"
@@ -13,6 +13,10 @@ version = "0.1.0-SNAPSHOT"
 
 kotlin {
     explicitApi()
+
+    // The public API is written down in the api folder. `checkKotlinAbi` fails when it changes by accident.
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 
     compilerOptions {
         // Room's test database needs an expect/actual object, which Kotlin still marks as beta.
@@ -51,13 +55,6 @@ dependencies {
     add("kspJvmTest", libs.androidx.room3.compiler)
     add("kspIosArm64Test", libs.androidx.room3.compiler)
     add("kspIosSimulatorArm64Test", libs.androidx.room3.compiler)
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        ktlint(libs.versions.ktlint.get())
-    }
 }
 
 mavenPublishing {

@@ -97,11 +97,10 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 | The library code for Android and for a real iPhone | Compiles |
 | A sample module that uses only the public API | Passes with the index. Without it, fails with a clear report. |
 | The POM check, and a local snapshot without a signing key (JVM part) | Passed |
+| CI on GitHub: the checks above, and `assemble` for every target | Passed since the first pull requests |
 
 | Not checked | When you will know |
 |---|---|
-| The GitHub workflows | Days 1, 5 and 17 |
-| `assemble` for every target. The trial ran offline, and one small file was missing. | Day 1, in CI |
 | The Android test app: building it, and running it on a device or emulator | Day 16 |
 | `AndroidSQLiteDriver` in a running app. What this plan says about it comes from its source code. | Day 17 |
 | Signing, uploading and releasing | Days 19 and 20 |
@@ -287,11 +286,11 @@ Four weeks, five steps a week. The schedule is made to fit one month, so it is n
 Every step also has to pass `./gradlew check`.
 
 **Week 1: record the queries**
-- [ ] [Day 1: see the SQL](#day-1-see-the-sql)
-- [ ] [Day 2: count runs correctly](#day-2-count-runs-correctly)
-- [ ] [Day 3: a log that is safe across threads](#day-3-a-log-that-is-safe-across-threads)
-- [ ] [Day 4: only the app's queries](#day-4-only-the-apps-queries)
-- [ ] [Day 5: quality gate](#day-5-quality-gate)
+- [x] [Day 1: see the SQL](#day-1-see-the-sql)
+- [x] [Day 2: count runs correctly](#day-2-count-runs-correctly)
+- [x] [Day 3: a log that is safe across threads](#day-3-a-log-that-is-safe-across-threads)
+- [x] [Day 4: only the app's queries](#day-4-only-the-apps-queries)
+- [x] [Day 5: quality gate](#day-5-quality-gate)
 
 **Week 2: find the missing index**
 - [x] [Day 6: read the schema](#day-6-read-the-schema)
@@ -301,11 +300,11 @@ Every step also has to pass `./gradlew check`.
 - [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
 
 **Week 3: tell the developer**
-- [ ] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
-- [ ] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
-- [ ] [Day 13: the test helper](#day-13-the-test-helper)
-- [ ] [Day 14: a small sample](#day-14-a-small-sample)
-- [ ] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)
+- [x] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
+- [x] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
+- [x] [Day 13: the test helper](#day-13-the-test-helper)
+- [x] [Day 14: a small sample](#day-14-a-small-sample)
+- [x] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)
 
 **Week 4: ship it**
 - [ ] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
@@ -467,7 +466,7 @@ internal class SingleDatabaseGuard {
 - Protect `main` on GitHub: changes come through a pull request with green CI.
 - Sign in to [central.sonatype.com](https://central.sonatype.com) with GitHub, and check that `io.github.isllamm` is listed as verified. Do it now, so that a problem there cannot hold up the release.
 
-**Done when:** a pull request with a badly formatted file fails CI, and fixing it makes CI green.
+**Done when:** `./gradlew check` fails on a badly formatted file and on a compiler warning, and CI runs the same command.
 **Commit:** `build: check format and warnings in CI`
 
 ### Week 2: find the missing index
@@ -655,7 +654,11 @@ internal class Analyzer(private val copies: SchemaCopyFactory, private val check
 
 **Tests**
 - `aQueryThatCannotBePlannedIsSkippedWithItsReason`
+- `theQueryThatRanTheMostIsFirst`
+- `ignoredTablesAreNotReported`, in any letter case
+- `theMissingIndexOfTheDaoQueryIsFound`, `everyRunOfTheDaoQueryIsCounted` and `onlyTheDaoQueryIsChecked`: the tests of the first two weeks, now through `analyze()`.
 - `listsFlowsAndUpdatesAreRecordedOnce`: two list sizes, one `Flow` and one update give three queries.
+- `theAnalysisDriverOpensTheCopy`
 
 **Done when:** `analyze()` on the test database reports `orders.customerId` and nothing else.
 **Commit:** `feat: analyze recorded queries`
@@ -703,8 +706,8 @@ public inline fun <T> IndexScout.assertHealthy(block: () -> T): T
 **Tests**
 - `failsWithAReadableReportWhenAnIndexIsMissing`
 - `passesAndReturnsTheResultWhenTheIndexExists`: a second test database with `indices = [Index("customerId")]`
+- `onlyQueriesInsideTheBlockAreChecked`
 - `failsWhenNothingWasRecorded`
-- `ignoredTablesAreNotReported`
 
 **Done when:** the four tests pass on JVM and iOS.
 **Commit:** `feat: add assertHealthy`
@@ -749,6 +752,7 @@ dependencies {
 - Use the public API only. If the sample needs something `internal`, the API is missing a piece.
 - Use a junction table: `primaryKeys = ["playlistId", "songId"]` with `indices = [Index("songId")]`.
 - The sample is never published.
+- Move the Spotless settings to the root project, so that one format check covers both modules.
 
 **Done when:** the test passes, fails when you remove `Index("songId")`, and passes again when you put it back.
 **Commit:** `docs: add a sample with a junction table`
@@ -757,7 +761,7 @@ dependencies {
 
 **Goal:** the public API is written down, and the code matches section 5.
 
-**Files:** `indexscout/api/` (generated), `jvmTest/FileDatabaseTest.kt`
+**Files:** `indexscout/api/` (generated), `FileDatabaseTest.kt` with a small helper for each platform
 
 **Rules**
 - Turn on `abiValidation()`, run `./gradlew :indexscout:updateKotlinAbi`, and commit the files. Read them: everything listed there is a promise to users.
@@ -766,7 +770,7 @@ dependencies {
 
 **Tests**
 - `resultsAreTheSameWithAndWithoutTheScout`: insert, update, list and `Flow` calls give equal results.
-- `parallelReadsOnSeveralConnectionsAreAllCounted`: a file database and 400 parallel reads give 400 runs.
+- `parallelReadsOnSeveralConnectionsAreAllCounted`: a file database and 400 parallel reads give 400 runs. Run it on iOS too. Threads share memory there in a different way, and that is where the log crashed in the first week.
 
 **Done when:** `./gradlew check` is green. The API files contain section 6, the two members from `SQLiteDriver` (`open` and `hasConnectionPool`), and the `@PublishedApi` function from Day 13. Nothing else.
 **Commit:** `build: check the public API`
@@ -943,20 +947,25 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 ```
 
-Root `build.gradle.kts`, one more line in `plugins`:
+Root `build.gradle.kts`:
 
 ```kotlin
-alias(libs.plugins.spotless) apply false
+plugins {
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    kotlin {
+        target("*/src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
 ```
 
 `indexscout/build.gradle.kts`:
 
 ```kotlin
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
-
-plugins {
-    alias(libs.plugins.spotless)
-}
 
 kotlin {
     @OptIn(ExperimentalAbiValidation::class)
@@ -965,13 +974,6 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")   // already there
         allWarningsAsErrors = true
-    }
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        ktlint(libs.versions.ktlint.get())
     }
 }
 ```

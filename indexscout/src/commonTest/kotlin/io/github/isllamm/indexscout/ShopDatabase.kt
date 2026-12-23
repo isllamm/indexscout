@@ -7,8 +7,11 @@ import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
+import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.sqlite.SQLiteDriver
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "customer")
 data class Customer(@PrimaryKey val id: Long, val name: String)
@@ -30,6 +33,15 @@ interface ShopDao {
 
     @Query("SELECT * FROM orders WHERE customerId = :customerId")
     suspend fun ordersOf(customerId: Long): List<Order>
+
+    @Query("SELECT * FROM orders WHERE customerId IN (:customerIds)")
+    suspend fun ordersOfAny(customerIds: List<Long>): List<Order>
+
+    @Query("SELECT * FROM orders WHERE customerId = :customerId")
+    fun watchOrdersOf(customerId: Long): Flow<List<Order>>
+
+    @Query("UPDATE orders SET status = :status WHERE customerId = :customerId")
+    suspend fun setStatus(customerId: Long, status: String): Int
 }
 
 @Database(entities = [Customer::class, Order::class], version = 1, exportSchema = false)
@@ -42,4 +54,14 @@ abstract class ShopDatabase : RoomDatabase() {
 @Suppress("KotlinNoActualForExpect")
 expect object ShopDatabaseConstructor : RoomDatabaseConstructor<ShopDatabase> {
     override fun initialize(): ShopDatabase
+}
+
+/** Opens a new in-memory shop database on [driver] and closes it after [block]. */
+suspend fun <T> withShop(driver: SQLiteDriver, block: suspend (ShopDao) -> T): T {
+    val db = Room.inMemoryDatabaseBuilder<ShopDatabase>().setDriver(driver).build()
+    return try {
+        block(db.shop())
+    } finally {
+        db.close()
+    }
 }

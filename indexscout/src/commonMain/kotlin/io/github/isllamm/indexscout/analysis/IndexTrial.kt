@@ -12,6 +12,9 @@ internal data class TrialResult(val columns: List<Column>, val plan: List<String
 internal class IndexTrial(private val sql: String, private val copy: SchemaCopy) {
     private val today = tryIndexes(emptyList())
 
+    val currentPlan: List<String> get() = today.plan
+    val isSlow: Boolean get() = today.slowSteps > 0
+
     /** What leaves the fewest slow steps. Several indexes win only if no single one is as good. */
     fun fixesFor(candidates: List<Column>): List<TrialResult> {
         val single = candidates.map { tryIndexes(listOf(it)) }
