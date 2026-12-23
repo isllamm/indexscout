@@ -1,6 +1,5 @@
 package io.github.isllamm.indexscout
 
-import androidx.room3.Room
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
@@ -76,16 +75,6 @@ class IndexScoutTest {
     fun theAnalysisDriverOpensTheCopy() {
         val scout = IndexScout(PooledDriver, analysisDriver = BundledSQLiteDriver())
         assertEquals(0, scout.analyze().checkedQueries)
-    }
-}
-
-/** Opens a new in-memory shop database on [driver] and closes it after [block]. */
-internal suspend fun <T> withShop(driver: SQLiteDriver, block: suspend (ShopDao) -> T): T {
-    val db = Room.inMemoryDatabaseBuilder<ShopDatabase>().setDriver(driver).build()
-    return try {
-        block(db.shop())
-    } finally {
-        db.close()
     }
 }
 
