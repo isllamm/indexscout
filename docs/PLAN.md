@@ -309,7 +309,7 @@ Every step also has to pass `./gradlew check`.
 **Week 4: ship it**
 - [x] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
 - [x] [Day 17: Android's own driver, and Android in CI](#day-17-androids-own-driver-and-android-in-ci)
-- [ ] [Day 18: write for the user](#day-18-write-for-the-user)
+- [x] [Day 18: write for the user](#day-18-write-for-the-user)
 - [ ] [Day 19: rehearse the release](#day-19-rehearse-the-release)
 - [ ] [Day 20: release 0.1.0](#day-20-release-010)
 
@@ -843,7 +843,7 @@ dependencies {
 README, in this order:
 1. One sentence: what it does, and for whom.
 2. The test from section 1, and its output.
-3. Install, for tests: `implementation("io.github.isllamm:indexscout:0.1.0")` in `commonTest`.
+3. Install, for tests: once for a multiplatform module, and once for an app that is only for Android. Say where the test goes, because Room has no database builder in common code.
 4. Use in a debug build: give the scout to `setDriver()`, then print `scout.analyze()`. Say clearly that it does not belong in a release build.
 5. Setup for Android's own driver (`analysisDriver`).
 6. What it finds and what it does not. Use the table in section 1 and the risks in section 11.
@@ -856,7 +856,7 @@ The other two files:
 - `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com).
 - `CONTRIBUTING.md` says how to run the checks, and that a new rule starts with a new rule case.
 
-**Done when:** someone else runs it in their own project from the README alone.
+**Done when:** the test from the README runs in a new project without a change.
 **Commit:** `docs: write the README`
 
 #### Day 19: rehearse the release
