@@ -5,13 +5,22 @@ import androidx.sqlite.SQLiteDriver
 import io.github.isllamm.indexscout.recording.QueryLog
 import io.github.isllamm.indexscout.recording.RecordedQuery
 import io.github.isllamm.indexscout.recording.RecordingConnection
+import io.github.isllamm.indexscout.recording.SingleDatabaseGuard
 
-/** A [SQLiteDriver] that remembers which statements ran, and how often. */
+/**
+ * A [SQLiteDriver] that remembers which queries the app ran, and how often.
+ *
+ * Use one [IndexScout] per database.
+ */
 public class IndexScout(private val driver: SQLiteDriver) : SQLiteDriver by driver {
+    private val guard = SingleDatabaseGuard()
     private val log = QueryLog()
 
     /** For the tests, until `analyze()` exists. */
     internal val recordedQueries: List<RecordedQuery> get() = log.snapshot()
 
-    override fun open(fileName: String): SQLiteConnection = RecordingConnection(driver.open(fileName), recorder = log)
+    override fun open(fileName: String): SQLiteConnection {
+        guard.requireSameDatabase(fileName)
+        return RecordingConnection(driver.open(fileName), recorder = log)
+    }
 }

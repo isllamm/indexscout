@@ -438,19 +438,19 @@ internal class SingleDatabaseGuard {
 ```
 
 **Rules**
-- Accept statements that start with `SELECT`, `WITH`, `UPDATE` or `DELETE`. Ignore spaces and letter case.
+- Accept statements that start with `SELECT`, `WITH`, `UPDATE` or `DELETE`. Ignore letter case, and any spaces and comments before the first word. Room keeps the comments that a developer writes in `@Query`.
 - Reject a statement that contains `room_master_table`, `room_table_modification_log`, `sqlite_master`, `last_insert_rowid()` or `changes()`.
 - Match these full names. A check for `room_` would also hide a table called `room_booking`.
 - Room writes `IN (?,?,?)` with one `?` per value. Store every list as `IN (?)`, so one query stays one entry.
 - A second file name in `open` throws: "This IndexScout already watches … Create one IndexScout per database."
 
 **Tests**
-- `appQueriesAreRecorded`, including `room_booking`
+- `appQueriesAreRecorded`, including `room_booking` and a query that starts with a comment
 - `roomAndSetupStatementsAreNot`
 - `listsOfAnySizeHaveTheSameText`
 - `aSecondDatabaseIsRefused`
 
-**Done when:** a test that opens a database and calls one DAO function records exactly one query.
+**Done when:** `recordsTheDaoQueryAndNothingElse` passes. It opens a database, calls one DAO function, and finds exactly one query.
 **Commit:** `feat: record app queries only`
 
 #### Day 5: quality gate

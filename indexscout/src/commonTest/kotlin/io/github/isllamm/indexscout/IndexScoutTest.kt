@@ -5,24 +5,30 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import io.github.isllamm.indexscout.recording.RecordedQuery
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class IndexScoutTest {
     private val scout = IndexScout(BundledSQLiteDriver())
 
     @Test
-    fun seesTheDaoQuery() = runTest {
+    fun recordsTheDaoQueryAndNothingElse() = runTest {
         withShop(scout) { shop -> shop.ordersOf(customerId = 1) }
-        assertTrue(scout.recordedQueries.any { "FROM orders" in it.sql })
+        assertEquals(
+            listOf(RecordedQuery("SELECT * FROM orders WHERE customerId = ?", runs = 1)),
+            scout.recordedQueries,
+        )
     }
 
     @Test
     fun countsEveryRunOfTheDaoQuery() = runTest {
         withShop(scout) { shop -> repeat(50) { shop.ordersOf(customerId = 1) } }
-        assertEquals(50, scout.recordedQueries.single { "FROM orders" in it.sql }.runs)
+        assertEquals(50, scout.recordedQueries.single().runs)
     }
 
     @Test
@@ -30,6 +36,14 @@ class IndexScoutTest {
         val scout = IndexScout(PooledDriver)
         assertTrue(scout.hasConnectionPool)
         assertTrue(scout.open("app.db").inTransaction())
+    }
+
+    @Test
+    fun aSecondDatabaseIsRefused() {
+        val scout = IndexScout(PooledDriver)
+        repeat(2) { scout.open("shop.db") }
+        val error = assertFailsWith<IllegalArgumentException> { scout.open("music.db") }
+        assertContains(error.message.orEmpty(), "one IndexScout per database")
     }
 }
 
