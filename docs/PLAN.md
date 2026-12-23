@@ -91,7 +91,7 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 |---|---|
 | Tests on JVM | 30 of 30 passed |
 | The common tests on an iOS simulator | 29 of 29 passed |
-| The rule cases on the bundled SQLite 3.50.1 | 29 of 29. Adding a suggested index always ended the report. |
+| The rule cases on the bundled SQLite 3.50.1 | 29 of 29. Adding a suggested index always ended the report. Case 30 was added later, on Day 9. |
 | A file database with several connections | 400 parallel reads, 400 runs counted |
 | `./gradlew check`, with format, warnings and API check | Passed |
 | The library code for Android and for a real iPhone | Compiles |
@@ -297,7 +297,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 6: read the schema](#day-6-read-the-schema)
 - [x] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
 - [x] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
-- [ ] [Day 9: one index is enough](#day-9-one-index-is-enough)
+- [x] [Day 9: one index is enough](#day-9-one-index-is-enough)
 - [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
 
 **Week 3: tell the developer**
@@ -581,7 +581,7 @@ fun planOf(sql: String, indexed: List<Column> = emptyList()): List<String>
 
 **Goal:** find the column for the common cases.
 
-**Files:** `analysis/CandidateColumns.kt`, `analysis/IndexTrial.kt`, `RuleCasesTest.kt`
+**Files:** `analysis/CandidateColumns.kt`, `analysis/IndexTrial.kt`, `RuleCases.kt`, `RuleCasesTest.kt`
 
 ```kotlin
 internal fun candidateColumns(sql: String, copy: SchemaCopy): List<Column>
@@ -591,8 +591,6 @@ internal data class TrialResult(val columns: List<Column>, val plan: List<String
 }
 
 internal class IndexTrial(sql: String, copy: SchemaCopy) {
-    val currentPlan: List<String>
-    val isSlow: Boolean
     fun fixesFor(candidates: List<Column>): List<TrialResult>
 }
 ```
@@ -600,10 +598,12 @@ internal class IndexTrial(sql: String, copy: SchemaCopy) {
 **Rules**
 - A column is a candidate when the query mentions both the column and its table, as whole words, in any letter case.
 - This is a guess on purpose, so you need no SQL parser. A wrong guess costs one more trial and never a wrong report.
-- Do not leave out primary key columns. The second column of a junction table's key often needs its own index.
+- Only the first primary key column is left out. The second column of a junction table's key often needs its own index.
 - Keep the columns that leave the fewest slow steps, if that is fewer than today. They are equally good, so the developer picks one.
 
-**Tests:** `everyRuleCase`, with the cases in [section 8](#8-rule-cases) marked Day 9.
+**Tests**
+- `everyRuleCase`, with the cases in [section 8](#8-rule-cases) marked Day 9.
+- `findsTheMissingIndexOfTheDaoQuery`: from a real DAO call to `orders(customerId)`.
 
 **Done when:** those cases pass on JVM and iOS.
 **Commit:** `feat: find the column that needs an index`
@@ -650,7 +650,8 @@ internal class Analyzer(private val copies: SchemaCopyFactory, private val check
 - Check the query that ran the most first.
 - Catch `SQLiteException` around one query only. Put that query in `skippedQueries` with the reason, and go on.
 - `ignoredTables` ignores letter case, and removes the candidates of those tables.
-- Add `analyze()`, `clear()`, `analysisDriver` and `ignoredTables` to `IndexScout`. Remove `recordedQueries` from Day 3.
+- Add `currentPlan` and `isSlow` to `IndexTrial`. A query that is fast today needs no trial.
+- Add `analyze()`, `clear()`, `analysisDriver` and `ignoredTables` to `IndexScout`. Remove `recordedQueries` and `currentSchema`.
 
 **Tests**
 - `aQueryThatCannotBePlannedIsSkippedWithItsReason`
@@ -886,7 +887,7 @@ Never cut the rule cases, the iOS tests or the README. They are what people judg
 
 ## 8. Rule cases
 
-These 29 cases are the specification. Put them in one table-driven test, `RuleCasesTest`. [detection_rules.py](detection_rules.py) runs the same cases in Python in less than a second, and it holds the schema that they use.
+These 30 cases are the specification. Put them in one table-driven test, `RuleCasesTest`. [detection_rules.py](detection_rules.py) runs the same cases in Python in less than a second, and it holds the schema that they use.
 
 **or** separates equally good choices. **and** joins indexes that are needed together.
 
@@ -909,6 +910,7 @@ These 29 cases are the specification. Put them in one table-driven test, `RuleCa
 | three tables | `SELECT * FROM customer c JOIN orders o ON o.customer_id = c.id JOIN item i ON i.order_id = o.id WHERE c.id = ?` | `orders(customer_id)` and `item(order_id)` | Day 10 |
 | junction table | `SELECT * FROM playlist_song WHERE song_id = ?` | `playlist_song(song_id)` | Day 9 |
 | newest value | `SELECT MAX(updated_at) FROM orders` | `orders(updated_at)` | Day 9 |
+| newest id | `SELECT MAX(id) FROM orders` | None | Day 9 |
 | view | `SELECT * FROM open_orders WHERE customer_id = ?` | `orders(customer_id)` or `orders(status)` | Day 10 |
 | view on a view | `SELECT * FROM open_big_orders WHERE customer_id = ?` | `orders(customer_id)` or `orders(status)` or `orders(total)` | Day 10 |
 | paging | `SELECT * FROM ( SELECT * FROM orders WHERE customer_id = ? ) LIMIT 20 OFFSET 40` | `orders(customer_id)` | Day 9 |
