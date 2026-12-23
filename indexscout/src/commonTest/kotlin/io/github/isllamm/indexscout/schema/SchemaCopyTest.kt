@@ -51,6 +51,34 @@ class SchemaCopyTest {
     }
 
     @Test
+    fun trialIndexesNeverStayBehind() {
+        val schema = schemaOf("CREATE TABLE orders(id INTEGER PRIMARY KEY, customerId INTEGER, status TEXT)")
+        val sql = "SELECT * FROM orders WHERE customerId = ?"
+        val customerId = Column("orders", "customerId")
+        SchemaCopyFactory(driver).create(schema).use { copy ->
+            assertEquals(
+                listOf("SEARCH orders USING INDEX indexscout_orders.customerId (customerId=?)"),
+                copy.planOf(sql, indexed = listOf(customerId)),
+            )
+            assertFailsWith<SQLiteException> { copy.planOf(sql, indexed = listOf(customerId, Column("missing", "id"))) }
+            assertFailsWith<SQLiteException> { copy.planOf("SELECT * FROM missing", indexed = listOf(customerId)) }
+            assertEquals(listOf("SCAN orders"), copy.planOf(sql))
+        }
+    }
+
+    @Test
+    fun trialIndexNamesNeverClash() {
+        val schema = schemaOf(
+            "CREATE TABLE \"order\"(id INTEGER PRIMARY KEY, item_id INTEGER)",
+            "CREATE TABLE order_item(id INTEGER PRIMARY KEY, sku TEXT)",
+        )
+        SchemaCopyFactory(driver).create(schema).use { copy ->
+            val columns = listOf(Column("order", "item_id"), Column("order_item", "id"))
+            assertTrue(copy.planOf("SELECT 1", indexed = columns).isNotEmpty())
+        }
+    }
+
+    @Test
     fun theFirstPrimaryKeyColumnNeedsNoIndex() {
         val schema = schemaOf(
             "CREATE TABLE song(id INTEGER PRIMARY KEY, title TEXT)",

@@ -1,11 +1,12 @@
 package io.github.isllamm.indexscout.schema
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 
 private const val COLUMN_NAME = 1
 private const val PRIMARY_KEY_POSITION = 5
 
-/** An empty copy of the app's database. A safe place to ask SQLite how it would run a query. */
+/** An empty copy of the app's database. A safe place to try an index. */
 internal class SchemaCopy(private val connection: SQLiteConnection, schema: DatabaseSchema) :
     AutoCloseable by connection {
     val views: List<SchemaObject> = schema.objects.filter { it.type == SchemaObjectType.VIEW }
@@ -15,7 +16,23 @@ internal class SchemaCopy(private val connection: SQLiteConnection, schema: Data
         .filter { it.type == SchemaObjectType.TABLE }
         .flatMap { table -> connection.indexableColumnsOf(table.name) }
 
-    fun planOf(sql: String): List<String> = connection.explain(sql)
+    /** How SQLite would run [sql] if each column in [indexed] had its own index. */
+    fun planOf(sql: String, indexed: List<Column> = emptyList()): List<String> {
+        val created = mutableListOf<String>()
+        try {
+            indexed.mapTo(created) { connection.createIndexOn(it) }
+            return connection.explain(sql)
+        } finally {
+            created.forEach { connection.execSQL("DROP INDEX $it") }
+        }
+    }
+}
+
+/** With `_` instead of the dot, `order` with `item_id` and `order_item` with `id` would get the same name. */
+private fun SQLiteConnection.createIndexOn(column: Column): String {
+    val name = "indexscout_${column.table}.${column.name}".quoted()
+    execSQL("CREATE INDEX $name ON ${column.table.quoted()}(${column.name.quoted()})")
+    return name
 }
 
 private fun SQLiteConnection.indexableColumnsOf(table: String): List<Column> =

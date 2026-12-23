@@ -296,7 +296,7 @@ Every step also has to pass `./gradlew check`.
 **Week 2: find the missing index**
 - [x] [Day 6: read the schema](#day-6-read-the-schema)
 - [x] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
-- [ ] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
+- [x] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
 - [ ] [Day 9: one index is enough](#day-9-one-index-is-enough)
 - [ ] [Day 10: several indexes together](#day-10-several-indexes-together)
 
@@ -554,6 +554,9 @@ internal class SchemaCopy(connection: SQLiteConnection, schema: DatabaseSchema) 
 
 ```kotlin
 internal fun countSlowSteps(plan: List<String>): Int
+
+// in SchemaCopy
+fun planOf(sql: String, indexed: List<Column> = emptyList()): List<String>
 ```
 
 **Rules**
@@ -565,8 +568,11 @@ internal fun countSlowSteps(plan: List<String>): Int
 - Prepare a new `EXPLAIN` statement for every trial, and close it. A reused one can still show an index that is already dropped.
 
 **Tests**
+- `everyKindOfSlowStepIsCounted`
+- `fastStepsAreNotCounted`
 - `olderPlanTextIsUnderstood`
-- `trialIndexesNeverStayBehindOrClash`
+- `trialIndexesNeverStayBehind`, also after a trial that fails
+- `trialIndexNamesNeverClash`
 
 **Done when:** the plan goes from `SCAN` to `SEARCH` with a trial index, and back to `SCAN` without it.
 **Commit:** `feat: compare plans with a trial index`
