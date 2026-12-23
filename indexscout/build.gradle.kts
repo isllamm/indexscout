@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.maven.publish)
-    alias(libs.plugins.spotless)
 }
 
 group = "io.github.isllamm"
@@ -51,13 +50,6 @@ dependencies {
     add("kspJvmTest", libs.androidx.room3.compiler)
     add("kspIosArm64Test", libs.androidx.room3.compiler)
     add("kspIosSimulatorArm64Test", libs.androidx.room3.compiler)
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        ktlint(libs.versions.ktlint.get())
-    }
 }
 
 mavenPublishing {

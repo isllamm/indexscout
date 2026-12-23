@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "indexscout-root"
 
 include(":indexscout")
+include(":sample")

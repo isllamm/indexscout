@@ -303,7 +303,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 11: from queries to a report](#day-11-from-queries-to-a-report)
 - [x] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
 - [x] [Day 13: the test helper](#day-13-the-test-helper)
-- [ ] [Day 14: a small sample](#day-14-a-small-sample)
+- [x] [Day 14: a small sample](#day-14-a-small-sample)
 - [ ] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)
 
 **Week 4: ship it**
@@ -752,6 +752,7 @@ dependencies {
 - Use the public API only. If the sample needs something `internal`, the API is missing a piece.
 - Use a junction table: `primaryKeys = ["playlistId", "songId"]` with `indices = [Index("songId")]`.
 - The sample is never published.
+- Move the Spotless settings to the root project, so that one format check covers both modules.
 
 **Done when:** the test passes, fails when you remove `Index("songId")`, and passes again when you put it back.
 **Commit:** `docs: add a sample with a junction table`
@@ -946,20 +947,25 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 ```
 
-Root `build.gradle.kts`, one more line in `plugins`:
+Root `build.gradle.kts`:
 
 ```kotlin
-alias(libs.plugins.spotless) apply false
+plugins {
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    kotlin {
+        target("*/src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
+}
 ```
 
 `indexscout/build.gradle.kts`:
 
 ```kotlin
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
-
-plugins {
-    alias(libs.plugins.spotless)
-}
 
 kotlin {
     @OptIn(ExperimentalAbiValidation::class)
@@ -968,13 +974,6 @@ kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")   // already there
         allWarningsAsErrors = true
-    }
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        ktlint(libs.versions.ktlint.get())
     }
 }
 ```
