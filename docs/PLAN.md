@@ -304,7 +304,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 12: a report that people can read](#day-12-a-report-that-people-can-read)
 - [x] [Day 13: the test helper](#day-13-the-test-helper)
 - [x] [Day 14: a small sample](#day-14-a-small-sample)
-- [ ] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)
+- [x] [Day 15: lock the API and clean up](#day-15-lock-the-api-and-clean-up)
 
 **Week 4: ship it**
 - [ ] [Day 16: run the tests on Android](#day-16-run-the-tests-on-android)
@@ -761,7 +761,7 @@ dependencies {
 
 **Goal:** the public API is written down, and the code matches section 5.
 
-**Files:** `indexscout/api/` (generated), `jvmTest/FileDatabaseTest.kt`
+**Files:** `indexscout/api/` (generated), `FileDatabaseTest.kt` with a small helper for each platform
 
 **Rules**
 - Turn on `abiValidation()`, run `./gradlew :indexscout:updateKotlinAbi`, and commit the files. Read them: everything listed there is a promise to users.
@@ -770,7 +770,7 @@ dependencies {
 
 **Tests**
 - `resultsAreTheSameWithAndWithoutTheScout`: insert, update, list and `Flow` calls give equal results.
-- `parallelReadsOnSeveralConnectionsAreAllCounted`: a file database and 400 parallel reads give 400 runs.
+- `parallelReadsOnSeveralConnectionsAreAllCounted`: a file database and 400 parallel reads give 400 runs. Run it on iOS too. Threads share memory there in a different way, and that is where the log crashed in the first week.
 
 **Done when:** `./gradlew check` is green. The API files contain section 6, the two members from `SQLiteDriver` (`open` and `hasConnectionPool`), and the `@PublishedApi` function from Day 13. Nothing else.
 **Commit:** `build: check the public API`

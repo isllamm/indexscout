@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -12,6 +13,10 @@ version = "0.1.0-SNAPSHOT"
 
 kotlin {
     explicitApi()
+
+    // The public API is written down in the api folder. `checkKotlinAbi` fails when it changes by accident.
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 
     compilerOptions {
         // Room's test database needs an expect/actual object, which Kotlin still marks as beta.

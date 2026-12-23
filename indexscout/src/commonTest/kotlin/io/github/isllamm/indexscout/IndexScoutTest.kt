@@ -57,6 +57,22 @@ class IndexScoutTest {
     }
 
     @Test
+    fun resultsAreTheSameWithAndWithoutTheScout() = runTest {
+        suspend fun useOf(shop: ShopDao): List<Any> {
+            shop.insertCustomers(listOf(Customer(id = 1, name = "A"), Customer(id = 2, name = "B")))
+            shop.insertOrders(List(6) { Order(id = it + 1L, customerId = it % 2 + 1L, status = "open", total = 10.0) })
+            return listOf(
+                shop.setStatus(customerId = 2, status = "paid"),
+                shop.ordersOf(customerId = 1),
+                shop.ordersOfAny(listOf(1, 2)),
+                shop.customers(limit = 1),
+                shop.watchOrdersOf(customerId = 2).first(),
+            )
+        }
+        assertEquals(withShop(BundledSQLiteDriver()) { useOf(it) }, withShop(scout) { useOf(it) })
+    }
+
+    @Test
     fun defaultMembersReachTheRealDriver() {
         val scout = IndexScout(PooledDriver)
         assertTrue(scout.hasConnectionPool)
