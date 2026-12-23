@@ -1174,6 +1174,7 @@ jobs:
 | Every index makes writes slower and the file bigger. | The README says to add only what your real queries need. |
 | `INSERT … SELECT` is not checked. | Only `SELECT`, `WITH`, `UPDATE` and `DELETE` are recorded. The README says so. |
 | Two in-memory databases look the same to the guard, because both are called `:memory:`. | Create a new `IndexScout` for each database, as in the examples. |
+| With `AndroidSQLiteDriver`, the phone's own SQLite can be older than the one that analyses, and can plan a query differently. | Day 17 tests this driver, and the README says so. |
 | SQLite plans with default guesses, not with your data. | The README says so. Measure on a real database when it matters. |
 | Deleting a parent row can scan the child table, and SQLite's plan does not show it. | Room's compiler already warns about foreign keys without an index. |
 | SQLite changes the text of its plans. | Only `PlanCost.kt` reads that text. The rule cases fail when an update changes it. |

@@ -48,9 +48,26 @@ val ruleCases = listOf(
     RuleCase("delete", "DELETE FROM item WHERE order_id = ?", "item(order_id)"),
     RuleCase("contains search", "SELECT * FROM customer WHERE name LIKE '%x%'"),
     RuleCase("function on column", "SELECT * FROM customer WHERE lower(name) = ?"),
+    RuleCase(
+        "OR on two columns",
+        "SELECT * FROM orders WHERE customer_id = ? OR status = ?",
+        "orders(customer_id) and orders(status)",
+    ),
+    RuleCase(
+        "three tables",
+        "SELECT * FROM customer c JOIN orders o ON o.customer_id = c.id JOIN item i ON i.order_id " +
+            "= o.id WHERE c.id = ?",
+        "orders(customer_id) and item(order_id)",
+    ),
     RuleCase("junction table", "SELECT * FROM playlist_song WHERE song_id = ?", "playlist_song(song_id)"),
     RuleCase("newest value", "SELECT MAX(updated_at) FROM orders", "orders(updated_at)"),
     RuleCase("newest id", "SELECT MAX(id) FROM orders"),
+    RuleCase("view", "SELECT * FROM open_orders WHERE customer_id = ?", "orders(customer_id) or orders(status)"),
+    RuleCase(
+        "view on a view",
+        "SELECT * FROM open_big_orders WHERE customer_id = ?",
+        "orders(customer_id) or orders(status) or orders(total)",
+    ),
     RuleCase(
         "paging",
         "SELECT * FROM ( SELECT * FROM orders WHERE customer_id = ? ) LIMIT 20 OFFSET 40",
@@ -66,6 +83,17 @@ val ruleCases = listOf(
         "filter and sort",
         "SELECT * FROM orders WHERE customer_id = ? ORDER BY updated_at DESC",
         "orders(customer_id) or orders(updated_at)",
+    ),
+    RuleCase(
+        "two subqueries",
+        "SELECT (SELECT COUNT(*) FROM orders WHERE customer_id = c.id), (SELECT COUNT(*) FROM item " +
+            "WHERE order_id = c.id) FROM customer c",
+        "orders(customer_id) and item(order_id)",
+    ),
+    RuleCase(
+        "UNION of two tables",
+        "SELECT id FROM orders WHERE customer_id = ? UNION ALL SELECT id FROM item WHERE order_id = ?",
+        "orders(customer_id) and item(order_id)",
     ),
     RuleCase("not equal", "SELECT * FROM orders WHERE status != ?"),
     RuleCase("index already there", "SELECT * FROM item WHERE sku = ?"),
