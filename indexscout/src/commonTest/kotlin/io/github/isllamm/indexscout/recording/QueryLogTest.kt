@@ -1,6 +1,7 @@
 package io.github.isllamm.indexscout.recording
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import io.github.isllamm.indexscout.schema.SchemaTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -34,7 +35,8 @@ class QueryLogTest {
 
     @Test
     fun aStatementPreparedBeforeClearIsStillCounted() {
-        RecordingConnection(BundledSQLiteDriver().open(":memory:"), recorder = log).use { connection ->
+        val database = BundledSQLiteDriver().open(":memory:")
+        RecordingConnection(database, recorder = log, schemas = SchemaTracker()).use { connection ->
             connection.prepare("SELECT 1").use { statement ->
                 statement.step()
                 log.clear()

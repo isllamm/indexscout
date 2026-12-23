@@ -294,7 +294,7 @@ Every step also has to pass `./gradlew check`.
 - [ ] [Day 5: quality gate](#day-5-quality-gate)
 
 **Week 2: find the missing index**
-- [ ] [Day 6: read the schema](#day-6-read-the-schema)
+- [x] [Day 6: read the schema](#day-6-read-the-schema)
 - [ ] [Day 7: build the empty copy](#day-7-build-the-empty-copy)
 - [ ] [Day 8: try an index and judge the plan](#day-8-try-an-index-and-judge-the-plan)
 - [ ] [Day 9: one index is enough](#day-9-one-index-is-enough)
@@ -482,7 +482,6 @@ internal class SingleDatabaseGuard {
 internal data class DatabaseSchema(val version: Long, val objects: List<SchemaObject>)
 internal data class SchemaObject(val type: SchemaObjectType, val name: String, val createSql: String)
 internal enum class SchemaObjectType { VIRTUAL_TABLE, TABLE, INDEX, VIEW, TRIGGER }
-internal data class Column(val table: String, val name: String)
 
 internal fun SQLiteConnection.schemaVersion(): Long
 internal fun SQLiteConnection.readSchema(): DatabaseSchema
@@ -496,13 +495,16 @@ internal class SchemaTracker {
 
 **Rules**
 - Read `type`, `name` and `sql` from `sqlite_master` where `sql` is not null. Leave out names that start with `sqlite_`.
-- `PRAGMA schema_version` changes with every schema change. Read the schema again only when it does.
+- `PRAGMA schema_version` changes with every schema change. Read the schema again only when it does. Read the version before the objects, so that a change in between is noticed the next time.
 - `RecordingConnection.prepare` calls `refresh` before it prepares an app query. Never call it later: a connection must not be used by two threads.
 
 **Tests**
+- `everyKindOfObjectIsReadExceptSqlitesOwn`
 - `theSchemaIsReadAgainOnlyWhenItChanges`: inserting a row does not trigger a read, and creating an index does.
+- `remembersTheSchemaOfTheDatabase`: after one DAO call, the scout knows both tables of `ShopDatabase`.
+- `severalConnectionsCanRecordAtTheSameTime`: 8 connections on different threads, 200 reads each, 1,600 runs.
 
-**Done when:** the test passes, and the `ShopDatabase` schema shows both tables.
+**Done when:** the four tests pass on JVM and iOS.
 **Commit:** `feat: read and track the schema`
 
 #### Day 7: build the empty copy

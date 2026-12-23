@@ -32,6 +32,12 @@ class IndexScoutTest {
     }
 
     @Test
+    fun remembersTheSchemaOfTheDatabase() = runTest {
+        withShop(scout) { shop -> shop.ordersOf(customerId = 1) }
+        assertTrue(scout.currentSchema.objects.map { it.name }.containsAll(listOf("customer", "orders")))
+    }
+
+    @Test
     fun defaultMembersReachTheRealDriver() {
         val scout = IndexScout(PooledDriver)
         assertTrue(scout.hasConnectionPool)
