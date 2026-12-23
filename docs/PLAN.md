@@ -824,7 +824,7 @@ dependencies {
 - `AndroidSQLiteDriver` returns rows only for statements that start with `SELECT`, `PRAGMA` or `WITH`, so it cannot return a query plan.
 - Add `androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "sqlite" }` to the version catalog. Use it in the Android test source set only.
 - Split CI into three jobs, as in section 9. GitHub sometimes has no free macOS machine and gives up after 15 minutes, so only the iOS tests should wait for one.
-- Run the Android tests on API 23, the oldest that the library supports, and on a recent one.
+- Run the Android tests on API 23, the oldest that the library supports, and on a recent one. Keep the test report, because the log does not say how many tests ran.
 
 **Tests**
 - `androidDriverWorksWithTheBundledDriverForAnalysis`: `IndexScout(AndroidSQLiteDriver(), analysisDriver = BundledSQLiteDriver())` finds the missing index.
@@ -1079,6 +1079,11 @@ jobs:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           script: ./gradlew :indexscout:connectedAndroidDeviceTest
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: android-${{ matrix.api-level }}-test-report
+          path: indexscout/build/reports/androidTests/connected
 ```
 
 `gradle/actions` stays at v5 on purpose. From v6, its cache comes with [separate terms of use](https://blog.gradle.org/github-actions-for-gradle-v6). Read them before you upgrade, or set `cache-provider: basic`, which has the MIT license.

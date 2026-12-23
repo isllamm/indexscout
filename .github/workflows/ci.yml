@@ -63,3 +63,8 @@ jobs:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           script: ./gradlew :indexscout:connectedAndroidDeviceTest
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: android-${{ matrix.api-level }}-test-report
+          path: indexscout/build/reports/androidTests/connected
