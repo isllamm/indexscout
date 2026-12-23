@@ -1,0 +1,50 @@
+package io.github.isllamm.indexscout
+
+import androidx.room3.ConstructedBy
+import androidx.room3.Dao
+import androidx.room3.Database
+import androidx.room3.Entity
+import androidx.room3.Insert
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+
+@Entity(tableName = "customer")
+data class Customer(@PrimaryKey val id: Long, val name: String)
+
+/** No index on [customerId], on purpose: this is the problem the library should find. */
+@Entity(tableName = "orders")
+data class Order(
+    @PrimaryKey val id: Long,
+    val customerId: Long,
+    val status: String,
+    val total: Double,
+)
+
+@Dao
+interface ShopDao {
+    @Insert
+    suspend fun insertCustomers(customers: List<Customer>)
+
+    @Insert
+    suspend fun insertOrders(orders: List<Order>)
+
+    @Query("SELECT * FROM customer LIMIT :limit")
+    suspend fun customers(limit: Int): List<Customer>
+
+    @Query("SELECT * FROM orders WHERE customerId = :customerId")
+    suspend fun ordersOf(customerId: Long): List<Order>
+}
+
+@Database(entities = [Customer::class, Order::class], version = 1, exportSchema = false)
+@ConstructedBy(ShopDatabaseConstructor::class)
+abstract class ShopDatabase : RoomDatabase() {
+    abstract fun shop(): ShopDao
+}
+
+// Room generates the actual object for each platform.
+@Suppress("KotlinNoActualForExpect")
+expect object ShopDatabaseConstructor : RoomDatabaseConstructor<ShopDatabase> {
+    override fun initialize(): ShopDatabase
+}
