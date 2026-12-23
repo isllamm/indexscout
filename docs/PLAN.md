@@ -1137,6 +1137,8 @@ Nothing on Maven Central can be changed or deleted after the release. The email 
 
 ### 2. Create the signing key
 
+One key can sign all your libraries. If Maven Central already accepted your key for another library, use that one and go to step 3. `gpg --list-secret-keys` shows its fingerprint.
+
 Do this yourself. Never paste the key or its password in a chat, an issue or a file in the repository.
 
 ```bash
@@ -1152,10 +1154,10 @@ gpg --full-generate-key
 | Comment | Leave it empty. |
 | Password | A new one from your password manager. Press Tab to reach the second field. |
 
-Maven Central looks for your public key on a key server. This finds the key by its email and sends it there:
+Maven Central looks for your public key on a key server. Send it there by its fingerprint, not by its email, because two keys can have the same email:
 
 ```bash
-gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$(gpg --list-keys --with-colons 37776598+isllamm@users.noreply.github.com | awk -F: '/^fpr/ {print $10; exit}')"
+gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <fingerprint>
 ```
 
 Keep a backup of the key and its password in your password manager.
@@ -1185,7 +1187,7 @@ gh secret set SIGNING_KEY_PASSWORD --env maven-central -R isllamm/indexscout
 The private key goes from gpg straight to GitHub, so it never shows on the screen:
 
 ```bash
-gpg --export-secret-keys --armor 37776598+isllamm@users.noreply.github.com | gh secret set SIGNING_KEY --env maven-central -R isllamm/indexscout
+gpg --export-secret-keys --armor <fingerprint> | gh secret set SIGNING_KEY --env maven-central -R isllamm/indexscout
 ```
 
 ### 4. `.github/workflows/release.yml`
@@ -1240,6 +1242,7 @@ jobs:
 | `kotlin.concurrent.atomics` is experimental. | Three small internal classes use it. No public API does. |
 | Gradle 9.8.2 and AGP 9.5.3 are slightly newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | Building, testing, signing and publishing to a local folder all worked. If the upload breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
 | In an app that is only for Android, the test does not find the native library of `sqlite-bundled` when only the test depends on it. | The README puts it in `debugImplementation`. Day 19 tested that. |
+| Maven Central limits free accounts every month: files, size and number of releases, counted over all libraries of the account. | Look at the [Usage Center](https://central.sonatype.com/publishing/usage) before a release. IndexScout needs about 112 files. The first time over a limit starts 30 days of grace, not a block. |
 | A month passes quickly. | Use the cut list in section 7. |
 
 ## 12. Release checklist
@@ -1281,7 +1284,7 @@ Facts about Room, `androidx.sqlite` and `AndroidSQLiteDriver` come from the sour
 - [Room 3 releases](https://developer.android.com/jetpack/androidx/releases/room3)
 - [Android plugin for Kotlin Multiplatform libraries](https://developer.android.com/kotlin/multiplatform/plugin)
 - [Kotlin: binary compatibility validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html)
-- [Maven Central: requirements](https://central.sonatype.org/publish/requirements/) and [namespaces](https://central.sonatype.org/register/namespace/)
+- [Maven Central: requirements](https://central.sonatype.org/publish/requirements/), [namespaces](https://central.sonatype.org/register/namespace/) and [publishing limits](https://central.sonatype.org/publish/maven-central-publishing-limits/)
 - [Publishing plugin: Maven Central](https://vanniktech.github.io/gradle-maven-publish-plugin/central/)
 - [Spotless for Gradle](https://github.com/diffplug/spotless/blob/main/plugin-gradle/README.md)
 - [Android emulator in GitHub Actions](https://github.com/ReactiveCircus/android-emulator-runner)
