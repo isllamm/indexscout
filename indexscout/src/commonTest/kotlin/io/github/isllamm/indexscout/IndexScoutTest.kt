@@ -7,6 +7,7 @@ import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class IndexScoutTest {
@@ -16,6 +17,12 @@ class IndexScoutTest {
     fun seesTheDaoQuery() = runTest {
         withShop(scout) { shop -> shop.ordersOf(customerId = 1) }
         assertTrue(scout.queries.any { "FROM orders" in it })
+    }
+
+    @Test
+    fun countsEveryRunOfTheDaoQuery() = runTest {
+        withShop(scout) { shop -> repeat(50) { shop.ordersOf(customerId = 1) } }
+        assertEquals(50, scout.queries.count { "FROM orders" in it })
     }
 
     @Test
