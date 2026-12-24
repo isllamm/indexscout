@@ -102,10 +102,10 @@ The whole design in this plan was built once in a temporary copy, to make sure t
 | The POM check, and a local snapshot of all five modules, on Day 19 | Passed |
 | The README example in a new project, on Day 19: JVM, an iOS simulator and an Android emulator | Passes with the index. Without it, fails with the README's report, word for word. |
 | A signed `0.1.0` with a throwaway key, on Day 19 | 28 of 28 files have a valid signature |
+| `0.1.0` from Maven Central in a new project, on Day 20: JVM, an iOS simulator and an Android emulator | Passes with the index. Without it, fails with the README's report, word for word. |
 
 | Not checked | When you will know |
 |---|---|
-| Uploading to Maven Central and releasing | Day 20 |
 | Someone who has never seen IndexScout uses it from the README alone | When a friend or a colleague tries it |
 | A real phone. Every run so far used an emulator or a simulator. | When you run the tests on one |
 
@@ -315,7 +315,7 @@ Every step also has to pass `./gradlew check`.
 - [x] [Day 17: Android's own driver, and Android in CI](#day-17-androids-own-driver-and-android-in-ci)
 - [x] [Day 18: write for the user](#day-18-write-for-the-user)
 - [x] [Day 19: rehearse the release](#day-19-rehearse-the-release)
-- [ ] [Day 20: release 0.1.0](#day-20-release-010)
+- [x] [Day 20: release 0.1.0](#day-20-release-010)
 
 ### Week 1: record the queries
 
@@ -1240,7 +1240,7 @@ jobs:
 | SQLite changes the text of its plans. | Only `PlanCost.kt` reads that text. The rule cases fail when an update changes it. |
 | Room renames its internal tables. | Only `AppQuery.kt` knows them, and a test covers them. |
 | `kotlin.concurrent.atomics` is experimental. | Three small internal classes use it. No public API does. |
-| Gradle 9.8.2 and AGP 9.5.3 are slightly newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | Building, testing, signing and publishing to a local folder all worked. If the upload breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
+| Gradle 9.8.2 and AGP 9.5.3 are slightly newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | Building, testing, signing and uploading `0.1.0` all worked. If a later release breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
 | In an app that is only for Android, the test does not find the native library of `sqlite-bundled` when only the test depends on it. | The README puts it in `debugImplementation`. Day 19 tested that. |
 | Maven Central limits free accounts every month: files, size and number of releases, counted over all libraries of the account. | Look at the [Usage Center](https://central.sonatype.com/publishing/usage) before a release. IndexScout needs about 112 files. The first time over a limit starts 30 days of grace, not a block. |
 | A month passes quickly. | Use the cut list in section 7. |
@@ -1254,13 +1254,13 @@ jobs:
 - [x] The README no longer says "Not released yet".
 - [x] In `CHANGELOG.md`, `[Unreleased]` became `[0.1.0]` with today's date.
 - [x] `version = "0.1.0"`, without `-SNAPSHOT`.
-- [ ] Push to `main`. All CI jobs are green on that commit. When GitHub has no free Mac, run the iOS tests on your own Mac, and start that job again later.
-- [ ] Push the tag `v0.1.0`. The Release workflow is green.
-- [ ] In Central Portal the upload shows as validated. Look at the file list, then press **Publish**.
-- [ ] A new, empty project gets `io.github.isllamm:indexscout:0.1.0` from `mavenCentral()`.
-- [ ] Create the GitHub release from the tag, with the changelog text.
-- [ ] Set `version = "0.2.0-SNAPSHOT"` and push.
-- [ ] Give the GitHub page a description and topics, such as `kotlin-multiplatform`, `room` and `sqlite`.
+- [x] Push to `main`. All CI jobs are green on that commit. When GitHub has no free Mac, run the iOS tests on your own Mac, and start that job again later.
+- [x] Push the tag `v0.1.0`. The Release workflow is green.
+- [x] In Central Portal the upload shows as validated. Look at the file list, then press **Publish**.
+- [x] A new, empty project gets `io.github.isllamm:indexscout:0.1.0` from `mavenCentral()`.
+- [x] Create the GitHub release from the tag, with the changelog text.
+- [x] Set `version = "0.2.0-SNAPSHOT"` and push.
+- [x] Give the GitHub page a description and topics, such as `kotlin-multiplatform`, `room` and `sqlite`.
 - [ ] Share it: Kotlin Slack `#multiplatform`, r/Kotlin, and a short post that shows one real query before and after.
 
 ## 13. After 0.1
