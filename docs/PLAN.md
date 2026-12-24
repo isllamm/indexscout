@@ -79,7 +79,7 @@ The rest are best-practice choices. Each one has its reason, so you can change i
 | Formatting: Spotless with ktlint, `intellij_idea` style, 120 columns. | One tool and the normal Kotlin style. A second linter can wait. |
 | Public API is guarded by Kotlin's built-in ABI check. | It stops accidental breaking changes without another plugin. |
 | Compiler warnings are errors. | Small problems are fixed on the day they appear. |
-| `gradle/actions` stays at v5 in CI. | From v6 its cache has separate terms of use. Accepting them is your decision. |
+| `gradle/actions` uses its open source cache in CI. | The default cache from v6 on has separate terms of use. The `basic` one has the MIT license. |
 | Empty javadoc jar. | Maven Central accepts it, and the docs are in the sources jar. |
 | Versions follow SemVer, starting at `0.1.0`. | Users know the API can still change before `1.0.0`. |
 
@@ -1045,7 +1045,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # The open source cache. The default one has separate terms of use.
+          cache-provider: basic
       - run: ./gradlew check :indexscout:assemble
 
   ios:
@@ -1057,7 +1060,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       - run: ./gradlew :indexscout:iosSimulatorArm64Test
 
   android:
@@ -1074,7 +1079,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       - name: Turn on hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -1092,7 +1099,7 @@ jobs:
           path: indexscout/build/reports/androidTests/connected
 ```
 
-`gradle/actions` stays at v5 on purpose. From v6, its cache comes with [separate terms of use](https://blog.gradle.org/github-actions-for-gradle-v6). Read them before you upgrade, or set `cache-provider: basic`, which has the MIT license.
+`gradle/actions` has `cache-provider: basic` on purpose. The default cache comes with [separate terms of use](https://blog.gradle.org/github-actions-for-gradle-v6), and the basic one has the MIT license. The basic cache starts empty after a change in a build file, so that run takes longer.
 
 ### `.github/dependabot.yml`
 
@@ -1214,7 +1221,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # The open source cache. The default one has separate terms of use.
+          cache-provider: basic
       - run: ./gradlew check :indexscout:publishToMavenCentral
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
