@@ -1240,7 +1240,7 @@ jobs:
 | SQLite changes the text of its plans. | Only `PlanCost.kt` reads that text. The rule cases fail when an update changes it. |
 | Room renames its internal tables. | Only `AppQuery.kt` knows them, and a test covers them. |
 | `kotlin.concurrent.atomics` is experimental. | Three small internal classes use it. No public API does. |
-| Gradle 9.8.2 and AGP 9.5.3 are slightly newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | Building, testing, signing and uploading `0.1.0` all worked. If a later release breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
+| Gradle 9.9.4 and AGP 9.5.3 are newer than the versions that Kotlin 2.5.0 and the publishing plugin list as tested. | `0.1.0` was released with Gradle 9.8.2. With 9.9.4 all tests pass, and a local publish has the same files. If a later release breaks, go back to Gradle 9.8.1 and AGP 9.4.1. |
 | In an app that is only for Android, the test does not find the native library of `sqlite-bundled` when only the test depends on it. | The README puts it in `debugImplementation`. Day 19 tested that. |
 | Maven Central limits free accounts every month: files, size and number of releases, counted over all libraries of the account. | Look at the [Usage Center](https://central.sonatype.com/publishing/usage) before a release. IndexScout needs about 112 files. The first time over a limit starts 30 days of grace, not a block. |
 | A month passes quickly. | Use the cut list in section 7. |
